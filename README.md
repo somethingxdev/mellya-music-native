@@ -30,10 +30,10 @@ The deployment target is iOS 18. For a physical device, open
 ## GitHub Actions
 
 The **CI** workflow runs on pushes to `main`, pull requests, and manual dispatches.
-The `xcode-27` job builds the Swift and Svelte app on macOS and publishes
-`MellyaMusic-iOS-Simulator` under the run's **Artifacts**. Unzip the archive and
-drag `MellyaMusic.app` onto a running iOS simulator on an Apple Silicon Mac.
-This build is unsigned and is for the simulator only.
+The `xcode-27` job builds the Swift and Svelte app for a physical iPhone and
+publishes the unsigned `MellyaMusic.ipa` under the run's **Artifacts**.
+Download it from GitHub, open **My Apps → +** in **AltStore Classic** on your iPhone,
+and select the file. AltStore signs it with your Apple account during installation.
 
 To enable the Library tab against an existing Supabase project in the artifact,
 set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` under

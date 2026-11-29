@@ -18,7 +18,7 @@ npm run build
 ```
 
 These commands also run on Windows. To install and run the app in the iOS simulator,
-use a Mac with Xcode 26 or newer and an iOS simulator runtime:
+use a Mac with Xcode 27 and an iOS simulator runtime:
 
 ```sh
 npm run ios
@@ -30,7 +30,7 @@ The deployment target is iOS 18. For a physical device, open
 ## GitHub Actions
 
 The **CI** workflow runs on pushes to `main`, pull requests, and manual dispatches.
-The `macos-26` job builds the Swift and Svelte app with Xcode and publishes
+The `xcode-27` job builds the Swift and Svelte app on macOS and publishes
 `MellyaMusic-iOS-Simulator` under the run's **Artifacts**. Unzip the archive and
 drag `MellyaMusic.app` onto a running iOS simulator on an Apple Silicon Mac.
 This build is unsigned and is for the simulator only.

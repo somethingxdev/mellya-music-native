@@ -1,0 +1,12 @@
+node_modules
+.swiftui-svelte
+ios/build
+ios/MellyaMusic/JavaScript/app.js
+ios/MellyaMusic/JavaScript/app.js.map
+ios/MellyaMusic/JavaScript/dev-server.json
+xcuserdata
+DerivedData
+coverage
+*.log
+.DS_Store
+.env*.local

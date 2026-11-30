@@ -13,6 +13,8 @@ playback offline.
 
 ## Development
 
+Use SF Symbols for icon buttons and plain text for named actions. Keep button backgrounds transparent, including pressed and selected states.
+
 With Node.js 22.12 or newer:
 
 ```sh

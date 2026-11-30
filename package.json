@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "preview:ui": "vite --config preview/vite.config.ts",
     "serve": "vite --host",
     "catalog": "node --env-file-if-exists=.env.local server/catalog.mjs",
     "build": "vite build",

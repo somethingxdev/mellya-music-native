@@ -69,7 +69,7 @@
                 <txt color="secondary">{connectionError || "Supabase is not configured in this build."}</txt>
               {:else}
                 <txt color="secondary">Sign in to browse moods, genres, new releases, and trending songs.</txt>
-                <btn variant="prominent" bordershape={8} minheight={44} onclick={() => {
+                <btn variant="borderless" minheight={44} onclick={() => {
                   returnToExplore = true;
                   selection = "library";
                 }}>Sign in</btn>

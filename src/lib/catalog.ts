@@ -1,10 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { nativeModule, type NativeTypes } from "swiftui-svelte/native";
 import {
+  isVideoClipThumbnail,
   ytGetCatalogPage,
   ytGetExplore,
   ytGetFeedPage,
   ytGetStream,
+  ytResolveAlbumTrack,
   ytSearchTracks,
 } from "./youtube";
 
@@ -112,12 +114,18 @@ export async function playCatalogTrack(
   signal: AbortSignal,
   queue?: Track[],
 ) {
-  const stream = await streamFor(api, track, signal);
+  const resolvedTrack =
+    !catalogUrl && (!track.thumbnail || isVideoClipThumbnail(track.thumbnail))
+      ? await ytResolveAlbumTrack(track, signal)
+      : track;
   if (signal.aborted) return;
 
-  const list = queue?.length ? queue : [track];
-  const index = list.findIndex((entry) => entry.id === track.id);
-  const tracks = index >= 0 ? list : [track];
+  const stream = await streamFor(api, resolvedTrack, signal);
+  if (signal.aborted) return;
+
+  const list = queue?.length ? queue : [resolvedTrack];
+  const index = list.findIndex((entry) => entry.id === track.id || entry.id === resolvedTrack.id);
+  const tracks = index >= 0 ? list.map((entry, idx) => (idx === index ? resolvedTrack : entry)) : [resolvedTrack];
   const startIndex = index >= 0 ? index : 0;
 
   const playback = nativeModule("playback");

@@ -172,7 +172,8 @@
   <hstack spacing={8} padding={{ horizontal: 12, vertical: 8 }} background={colors.card}
     radius={cossRadius.card} border={{ color: colors.border, width: 1 }}
     shadow={{ color: "#00000018", radius: 10, y: 4 }} maxwidth="infinity">
-    <btn variant="plain" onclick={openPlayer} a11ylabel={`Open player, ${track.title}`} maxwidth="infinity">
+    <btn variant="plain" onclick={openPlayer}
+      a11ylabel={`Open player, ${track.title}${track.artist ? `, ${track.artist}` : ""}`} maxwidth="infinity">
       <hstack spacing={12} maxwidth="infinity" minheight={44}>
         <Cover src={track.thumbnail} size={40} radius={8} />
         <vstack alignment="leading" spacing={2} maxwidth="infinity" framealignment="leading">
@@ -185,7 +186,7 @@
     </btn>
     <btn variant="plain" width={44} height={44} onclick={() => play(track, undefined, false)}
       a11ylabel={playing ? "Pause" : "Play"}>
-      <sfsymbol name={playing ? "pause.circle.fill" : "play.circle.fill"} font="largeTitle" a11yhidden />
+      <sfsymbol name={playing ? "pause.fill" : "play.fill"} size={24} a11yhidden />
     </btn>
   </hstack>
 {/snippet}
@@ -217,8 +218,7 @@
           <hstack alignment="center" spacing={12} maxwidth="infinity">
             <txt font="largeTitle" fontname={displayFont} size={36} tracking={-0.9} a11ytraits="header"
               maxwidth="infinity" framealignment="leading">Explore</txt>
-            <btn variant="plain" width={40} height={40} background={colors.card}
-              radius={cossRadius.lg} border={{ color: colors.border, width: 1 }}
+            <btn variant="plain" width={44} height={44}
               pressed={{ opacity: 0.72 }} onclick={() => (searchOpen = true)} a11ylabel="Search music">
               <sfsymbol name="magnifyingglass" size={17} color={colors.foreground} a11yhidden />
             </btn>
@@ -241,8 +241,7 @@
                 <GenreAlbums {api} {genre} onopen={open} />
               {/each}
               {#if genreCount < genres.length}
-                <btn variant="plain" minheight={40} maxwidth="infinity" background={colors.card}
-                  radius={cossRadius.lg} border={{ color: colors.border, width: 1 }}
+                <btn variant="plain" minheight={44} maxwidth="infinity"
                   pressed={{ opacity: 0.72 }} onclick={() => (genreCount += 6)}>
                   <txt fontname={mediumFont} size={14} color={colors.foreground} maxwidth="infinity"
                     padding={{ vertical: 10 }}>More genres</txt>
@@ -263,8 +262,7 @@
           {:else if feed.hasNextPage}
             <vstack spacing={8} maxwidth="infinity">
               {#if feed.isFetchNextPageError}<txt color="red">{feed.error?.message}</txt>{/if}
-              <btn variant="plain" minheight={40} maxwidth="infinity" background={colors.card}
-                radius={cossRadius.lg} border={{ color: colors.border, width: 1 }}
+              <btn variant="plain" minheight={44} maxwidth="infinity"
                 pressed={{ opacity: 0.72 }} disabled={feed.isFetching} onclick={() => feed.fetchNextPage()}>
                 <txt fontname={mediumFont} size={14} color={colors.foreground} maxwidth="infinity"
                   padding={{ vertical: 10 }}>

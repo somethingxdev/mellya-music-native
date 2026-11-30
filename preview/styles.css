@@ -1,0 +1,761 @@
+@font-face {
+  font-family: "WixMadeforDisplay-SemiBold";
+  src: url("/ios/MellyaMusic/Fonts/WixMadeforDisplay-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "WixMadeforText-Regular";
+  src: url("/ios/MellyaMusic/Fonts/WixMadeforText-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "WixMadeforText-Medium";
+  src: url("/ios/MellyaMusic/Fonts/WixMadeforText-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  background: #0d1016;
+  color: #e7ebf3;
+}
+
+.studio {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 18px;
+  background: #151923;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
+}
+
+.toolbar-group,
+.toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.2px;
+}
+
+.badge {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.16);
+  color: #69b4ff;
+  border: 1px solid rgba(10, 132, 255, 0.35);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #a8b2c5;
+}
+
+.control select,
+.tool-btn {
+  background: #1f2533;
+  color: #eef2fa;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tool-btn.active {
+  background: #0a84ff;
+  border-color: #0a84ff;
+  color: #ffffff;
+}
+
+.tool-btn.small {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow: auto;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(10, 132, 255, 0.08), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(255, 62, 0, 0.06), transparent 45%),
+    #0d1016;
+}
+
+.iphone-frame {
+  --screen-w: 393px;
+  --screen-h: 852px;
+  --top-inset: 54px;
+  --bottom-inset: 28px;
+  --ios-bg: #ffffff;
+  --ios-grouped-bg: #f2f2f7;
+  --ios-card: #ffffff;
+  --ios-label: #000000;
+  --ios-secondary: #6e6e73;
+  --ios-separator: rgba(60, 60, 67, 0.16);
+  --ios-tint: #007aff;
+  --ios-tabbar-bg: rgba(249, 249, 249, 0.92);
+  --ios-navbar-bg: rgba(249, 249, 249, 0.92);
+  --ios-material-bg: rgba(249, 249, 249, 0.72);
+  --ios-field-bg: rgba(118, 118, 128, 0.12);
+
+  width: calc(var(--screen-w) + 24px);
+  height: calc(var(--screen-h) + 24px);
+  max-height: calc(100vh - 96px);
+  aspect-ratio: 417 / 876;
+  padding: 12px;
+  border-radius: 52px;
+  background: linear-gradient(145deg, #2b2f3a, #14161c);
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.iphone-frame[data-device="iphone-16-pro-max"] {
+  --screen-w: 440px;
+  --screen-h: 956px;
+  aspect-ratio: 464 / 980;
+}
+
+.iphone-frame[data-device="iphone-se"] {
+  --screen-w: 375px;
+  --screen-h: 667px;
+  --top-inset: 28px;
+  --bottom-inset: 10px;
+  border-radius: 36px;
+  aspect-ratio: 399 / 691;
+}
+
+.iphone-frame.theme-dark,
+.sw-colorscheme-dark {
+  --ios-bg: #000000;
+  --ios-grouped-bg: #000000;
+  --ios-card: #1c1c1e;
+  --ios-label: #ffffff;
+  --ios-secondary: #98989f;
+  --ios-separator: rgba(84, 84, 88, 0.45);
+  --ios-tint: #0a84ff;
+  --ios-tabbar-bg: rgba(28, 28, 30, 0.92);
+  --ios-navbar-bg: rgba(28, 28, 30, 0.92);
+  --ios-material-bg: rgba(28, 28, 30, 0.65);
+  --ios-field-bg: rgba(118, 118, 128, 0.24);
+  color: var(--ios-label);
+}
+
+.iphone-hardware-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  height: var(--top-inset);
+  z-index: 40;
+  pointer-events: none;
+  color: var(--ios-label);
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.dynamic-island {
+  width: 112px;
+  height: 30px;
+  border-radius: 20px;
+  background: #000000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.iphone-frame[data-device="iphone-se"] .dynamic-island {
+  display: none;
+}
+
+.iphone-frame[data-device="iphone-se"] .status-bar {
+  padding-top: 6px;
+  font-size: 12px;
+}
+
+.status-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iphone-screen {
+  flex: 1;
+  min-height: 0;
+  border-radius: 40px;
+  overflow: hidden;
+  background: var(--ios-bg);
+  color: var(--ios-label);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--top-inset);
+  font-family: "WixMadeforText-Regular", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.iphone-frame[data-device="iphone-se"] .iphone-screen {
+  border-radius: 24px;
+}
+
+.home-indicator-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  height: 22px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.home-indicator {
+  width: 130px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ios-label);
+  opacity: 0.28;
+}
+
+.iphone-frame[data-device="iphone-se"] .home-indicator-bar {
+  display: none;
+}
+
+/* Inspector */
+.inspector {
+  width: 390px;
+  background: #121620;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+.inspector.hidden {
+  display: none;
+}
+
+.inspector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tree-output {
+  margin: 0;
+  padding: 12px;
+  flex: 1;
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #b7c3da;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+/* SwiftUI Views */
+.sw-tabview {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sw-tab-content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.sw-tabbar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  background: var(--ios-tabbar-bg);
+  backdrop-filter: blur(20px);
+  border-top: 0.5px solid var(--ios-separator);
+  padding: 6px 6px calc(var(--bottom-inset) - 4px);
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.sw-tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: none;
+  background: transparent;
+  color: var(--ios-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.sw-tab-item.active {
+  color: var(--tab-tint, var(--ios-tint));
+}
+
+.sw-navstack {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.sw-screen {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ios-bg);
+}
+
+.sw-navbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 14px 10px;
+  background: var(--ios-navbar-bg);
+  backdrop-filter: blur(20px);
+  border-bottom: 0.5px solid var(--ios-separator);
+  flex-shrink: 0;
+  z-index: 15;
+}
+
+.sw-navbar-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 32px;
+  gap: 8px;
+}
+
+.sw-navbar-left {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.sw-navbar-center {
+  text-align: center;
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sw-navbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sw-navbar-large-title {
+  font-family: "WixMadeforDisplay-SemiBold", -apple-system, sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  line-height: 1.1;
+  padding: 2px 2px 0;
+}
+
+.sw-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: none;
+  background: transparent;
+  color: var(--ios-tint);
+  font-size: 16px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.sw-refresh-btn {
+  border: none;
+  background: transparent;
+  color: var(--ios-secondary);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+}
+
+.sw-refresh-btn:hover {
+  color: var(--ios-label);
+}
+
+.sw-screen-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.sw-searchbar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ios-field-bg);
+  border-radius: 10px;
+  padding: 7px 10px;
+  color: var(--ios-secondary);
+}
+
+.sw-searchbar-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ios-label);
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.sw-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--ios-grouped-bg);
+  padding: 12px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  scrollbar-width: none;
+}
+
+.sw-list::-webkit-scrollbar,
+.sw-scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+.sw-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sw-section-header {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--ios-secondary);
+  padding: 0 14px;
+}
+
+.sw-section-card {
+  background: var(--ios-card);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.sw-section-card > * + * {
+  border-top: 0.5px solid var(--ios-separator);
+}
+
+.sw-section-row {
+  padding: 11px 14px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.sw-scrollview {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sw-scrollview.axes-horizontal {
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-shrink: 0;
+}
+
+.sw-scrollview.axes-vertical {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sw-scroll-hidden {
+  scrollbar-width: none;
+}
+
+.sw-stack {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+}
+
+.sw-vstack {
+  flex-direction: column;
+}
+
+.sw-hstack {
+  flex-direction: row;
+  align-items: center;
+}
+
+.sw-zstack {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sw-zstack > * {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+}
+
+.sw-spacer {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sw-txt {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.25;
+}
+
+.sw-btn {
+  font-family: inherit;
+  border: none;
+  background: transparent;
+  color: var(--ios-tint);
+  font-size: 16px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: left;
+  transition: opacity 0.12s ease, background-color 0.12s ease, transform 0.08s ease;
+}
+
+.sw-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.sw-btn.variant-plain {
+  padding: 0;
+  color: inherit;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+
+.sw-btn.variant-prominent {
+  background: var(--ios-tint);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 10px;
+}
+
+.sw-btn.variant-bordered {
+  background: rgba(120, 120, 128, 0.14);
+  color: var(--ios-tint);
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: 10px;
+}
+
+.sw-btn.variant-default {
+  padding: 0;
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.sw-btn-pressed:active:not(:disabled) {
+  opacity: var(--pressed-opacity, 0.72);
+  background: var(--pressed-bg, transparent);
+  transform: scale(var(--pressed-scale, 1));
+}
+
+.sw-input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ios-label);
+  font-family: inherit;
+  font-size: 16px;
+  padding: 2px 0;
+}
+
+.sw-input::placeholder {
+  color: var(--ios-secondary);
+  opacity: 0.75;
+}
+
+.sw-slider {
+  width: 100%;
+  accent-color: var(--ios-tint);
+  cursor: pointer;
+}
+
+.sw-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ios-secondary);
+  font-size: 14px;
+}
+
+.sw-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--ios-separator);
+  border-top-color: var(--ios-secondary);
+  animation: sw-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+.sw-spinner.small {
+  width: 14px;
+  height: 14px;
+}
+
+@keyframes sw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sw-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sw-sheet {
+  height: 92%;
+  background: var(--ios-bg);
+  border-radius: 16px 16px 0 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.sw-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(140, 140, 145, 0.55);
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.sw-asyncimage {
+  display: block;
+  flex-shrink: 0;
+}

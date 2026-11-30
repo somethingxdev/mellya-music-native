@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mellya Music Native — iPhone Preview</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="studio">
+      <header class="toolbar">
+        <div class="toolbar-group">
+          <span class="brand">Mellya Music Native</span>
+          <span class="badge">swiftui-svelte Web Preview</span>
+        </div>
+        <div class="toolbar-controls">
+          <label class="control">
+            <span>Device</span>
+            <select id="device-select">
+              <option value="iphone-16-pro" selected>iPhone 16 Pro (393×852)</option>
+              <option value="iphone-16-pro-max">iPhone 16 Pro Max (440×956)</option>
+              <option value="iphone-se">iPhone SE (375×667)</option>
+            </select>
+          </label>
+          <label class="control">
+            <span>Theme</span>
+            <select id="theme-select">
+              <option value="light" selected>Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          <label class="control">
+            <span>Text</span>
+            <select id="font-select">
+              <option value="1" selected>1.0×</option>
+              <option value="1.2">1.2×</option>
+              <option value="1.5">1.5×</option>
+            </select>
+          </label>
+          <button id="demo-toggle" class="tool-btn" type="button" title="Toggle demo signed-in user to preview Explore without logging in">
+            Demo User: Off
+          </button>
+          <button id="tree-toggle" class="tool-btn" type="button">
+            Node Tree
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="stage">
+          <div id="iphone-frame" class="iphone-frame theme-light" data-device="iphone-16-pro">
+            <div class="iphone-hardware-top">
+              <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <div class="dynamic-island" aria-hidden="true"></div>
+                <div class="status-icons" aria-hidden="true">
+                  <svg viewBox="0 0 18 12" width="16" height="11" fill="currentColor">
+                    <rect x="0" y="7" width="3" height="5" rx="0.8" />
+                    <rect x="4.5" y="5" width="3" height="7" rx="0.8" />
+                    <rect x="9" y="2.5" width="3" height="9.5" rx="0.8" />
+                    <rect x="13.5" y="0" width="3" height="12" rx="0.8" />
+                  </svg>
+                  <svg viewBox="0 0 25 12" width="22" height="11" fill="none">
+                    <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="2.75" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2" />
+                    <rect x="2.5" y="2.5" width="16.5" height="7" rx="1.4" fill="currentColor" />
+                    <path d="M23 4v4a1.5 1.5 0 0 0 0-4Z" fill="currentColor" fill-opacity="0.5" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div id="iphone-screen" class="iphone-screen"></div>
+            <div class="home-indicator-bar" aria-hidden="true">
+              <div class="home-indicator"></div>
+            </div>
+          </div>
+        </section>
+
+        <aside id="inspector" class="inspector hidden">
+          <div class="inspector-header">
+            <span>Live SwiftUI Node Tree</span>
+            <button id="tree-refresh" class="tool-btn small" type="button">Refresh</button>
+          </div>
+          <pre id="tree-output" class="tree-output"></pre>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

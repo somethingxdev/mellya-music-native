@@ -81,6 +81,29 @@ function textOf(node: unknown): string {
     .trim();
 }
 
+function normalizeThumbnailUrl(url: string): string {
+  const normalized = url.startsWith("//") ? `https:${url}` : url;
+  try {
+    const parsed = new URL(normalized);
+    if (parsed.hostname.endsWith(".googleusercontent.com") || parsed.hostname === "googleusercontent.com") {
+      return normalized.replace(/=w(\d+)-h\1([^&]*)$/, "=w544-h544$2");
+    }
+  } catch {
+    // Keep original URL if malformed.
+  }
+  return normalized;
+}
+
+export function isVideoClipThumbnail(url?: string | null): boolean {
+  if (!url) return false;
+  try {
+    const { hostname } = new URL(url);
+    return hostname === "ytimg.com" || hostname.endsWith(".ytimg.com");
+  } catch {
+    return url.includes("ytimg.com");
+  }
+}
+
 function pickThumbnail(node: unknown): string | undefined {
   const direct = asArray(asRecord(node)?.thumbnails) as Thumbnail[];
   const nested = asArray(
@@ -88,10 +111,14 @@ function pickThumbnail(node: unknown): string | undefined {
   ) as Thumbnail[];
   const list = nested.length ? nested : direct;
   if (!list.length) return undefined;
-  const best = [...list].sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
+  const square = list.filter(
+    (item) => (item.width ?? 0) > 0 && (item.height ?? 0) > 0 && Math.abs((item.width ?? 0) - (item.height ?? 0)) <= 2,
+  );
+  const pool = square.length ? square : list;
+  const best = [...pool].sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
   const url = best?.url;
   if (!url) return undefined;
-  return url.startsWith("//") ? `https:${url}` : url;
+  return normalizeThumbnailUrl(url);
 }
 
 function parseDuration(label: string): number {
@@ -438,6 +465,92 @@ async function ytPost(
   return json;
 }
 
+const resolvedAlbumTracks = new Map<string, { id: string; thumbnail: string } | null>();
+
+function cleanSongTitle(title: string): string {
+  return title
+    .replace(/\s*[\[(](?:official\s*(?:music\s*)?video|official\s*audio|lyric\s*video|lyrics|hd|4k|visualizer)[\])]/gi, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+export async function ytResolveAlbumTrack(track: Track, signal: AbortSignal): Promise<Track> {
+  if (track.thumbnail && !isVideoClipThumbnail(track.thumbnail)) return track;
+  const cached = resolvedAlbumTracks.get(track.id);
+  if (cached !== undefined) {
+    return cached ? { ...track, id: cached.id, thumbnail: cached.thumbnail } : track;
+  }
+
+  const cleanTitle = cleanSongTitle(track.title);
+  if (!cleanTitle) return track;
+  const query = track.artist ? `${cleanTitle} ${track.artist}` : cleanTitle;
+
+  try {
+    const data = await ytPost("search", { query, params: SONGS_SEARCH_PARAMS }, signal);
+    const tabbed = asRecord(asRecord(data.contents)?.tabbedSearchResultsRenderer);
+    const tab = asRecord(asRecord(asArray(tabbed?.tabs)[0])?.tabRenderer);
+    const sectionList = asRecord(asRecord(tab?.content)?.sectionListRenderer);
+    const candidates = parseSections(sectionList)
+      .flatMap((shelf) => shelf.tracks)
+      .filter((candidate) => candidate.thumbnail && !isVideoClipThumbnail(candidate.thumbnail));
+
+    const trackArtist = track.artist?.toLowerCase().trim();
+    const match =
+      candidates.find((candidate) => {
+        const candTitle = cleanSongTitle(candidate.title);
+        const titleMatches = candTitle === cleanTitle || candTitle.includes(cleanTitle) || cleanTitle.includes(candTitle);
+        if (!titleMatches) return false;
+        if (!trackArtist || !candidate.artist) return true;
+        const candArtist = candidate.artist.toLowerCase();
+        return candArtist.includes(trackArtist) || trackArtist.includes(candArtist);
+      }) ??
+      candidates.find((candidate) => {
+        const candTitle = cleanSongTitle(candidate.title);
+        return candTitle === cleanTitle || candTitle.includes(cleanTitle) || cleanTitle.includes(candTitle);
+      });
+
+    if (match?.thumbnail) {
+      const resolved = { id: match.id, thumbnail: match.thumbnail };
+      resolvedAlbumTracks.set(track.id, resolved);
+      return { ...track, id: resolved.id, thumbnail: resolved.thumbnail };
+    }
+    resolvedAlbumTracks.set(track.id, null);
+  } catch {
+    // Keep original track if search resolution fails.
+  }
+  return track;
+}
+
+async function enrichTracksWithAlbumArt(tracks: Track[], signal: AbortSignal): Promise<Track[]> {
+  const result = [...tracks];
+  const indices = result
+    .map((track, index) => (!track.thumbnail || isVideoClipThumbnail(track.thumbnail) ? index : -1))
+    .filter((index) => index >= 0)
+    .slice(0, 12);
+  if (!indices.length) return result;
+
+  const limit = 4;
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < indices.length && !signal.aborted) {
+      const idx = indices[cursor++];
+      result[idx] = await ytResolveAlbumTrack(result[idx], signal);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, indices.length) }, worker));
+  return result;
+}
+
+async function enrichShelvesWithAlbumArt(shelves: Shelf[], signal: AbortSignal): Promise<Shelf[]> {
+  return Promise.all(
+    shelves.map(async (shelf) => ({
+      ...shelf,
+      tracks: await enrichTracksWithAlbumArt(shelf.tracks, signal),
+    })),
+  );
+}
+
 export async function ytSearchTracks(query: string, signal: AbortSignal): Promise<Track[]> {
   const data = await ytPost(
     "search",
@@ -473,16 +586,19 @@ export async function ytGetExplore(signal: AbortSignal): Promise<ExplorePage> {
       ? parseSections(sectionListFrom(genresResult.value))
       : null;
 
-  const charts =
+  const rawCharts =
     exploreResult.status === "fulfilled"
       ? parseSections(sectionListFrom(exploreResult.value))
           .filter(
             (shelf) =>
-              shelf.tracks.length > 0 ||
-              shelf.items.some((item) => item.kind !== "category"),
+              shelf.title !== "New music videos" &&
+              (shelf.tracks.length > 0 ||
+                shelf.items.some((item) => item.kind !== "category")),
           )
           .sort((a, b) => Number(b.tracks.length > 0) - Number(a.tracks.length > 0))
       : null;
+
+  const charts = rawCharts ? await enrichShelvesWithAlbumArt(rawCharts, signal) : null;
 
   return { genres, charts };
 }
@@ -524,9 +640,10 @@ export async function ytGetFeedPage(page: number, signal: AbortSignal): Promise<
   }
 
   const sectionList = sectionListFrom(data);
-  const sections = parseSections(sectionList).filter(
-    (section) => section.title !== "Quick picks",
+  const rawSections = parseSections(sectionList).filter(
+    (section) => section.title !== "Quick picks" && section.title !== "New music videos",
   );
+  const sections = await enrichShelvesWithAlbumArt(rawSections, signal);
   const nextToken = continuationFrom(sectionList);
   const nextPage = nextToken && page < 10 ? page + 1 : null;
   if (nextPage && nextToken) {
@@ -601,21 +718,26 @@ export async function ytGetCatalogPage(
     const sub = textOf(headerNode?.subtitle);
     const subtitle = [strapline, sub].filter(Boolean).join(" • ") || item.subtitle;
     const albumArtist = strapline || undefined;
+    const albumThumbnail = pickThumbnail(headerNode?.thumbnail) ?? item.thumbnail;
     const normalizedSections =
-      item.kind === "album" && albumArtist
+      item.kind === "album"
         ? sections.map((shelf) => ({
             ...shelf,
             tracks: shelf.tracks.map((track) => ({
               ...track,
-              artist: track.artist || albumArtist,
+              artist: track.artist || albumArtist || null,
+              thumbnail:
+                track.thumbnail && !isVideoClipThumbnail(track.thumbnail)
+                  ? track.thumbnail
+                  : (albumThumbnail ?? track.thumbnail ?? null),
             })),
           }))
-        : sections;
+        : await enrichShelvesWithAlbumArt(sections, signal);
 
     return {
       title: textOf(headerNode?.title) || item.title,
       subtitle,
-      thumbnail: pickThumbnail(headerNode?.thumbnail) ?? item.thumbnail,
+      thumbnail: albumThumbnail,
       sections: normalizedSections,
     };
   }
@@ -624,7 +746,7 @@ export async function ytGetCatalogPage(
     title: item.title,
     subtitle: item.subtitle,
     thumbnail: item.thumbnail,
-    sections: parseSections(sectionListFrom(data)),
+    sections: await enrichShelvesWithAlbumArt(parseSections(sectionListFrom(data)), signal),
   };
 }
 

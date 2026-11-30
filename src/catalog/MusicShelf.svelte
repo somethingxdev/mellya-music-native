@@ -27,10 +27,9 @@
       <txt font="title2" fontname={displayFont} size={24} tracking={-0.6} a11ytraits="header"
         maxwidth="infinity" framealignment="leading">{shelf.title}</txt>
       {#if shelf.tracks.length > limit}
-        <btn variant="plain" minheight={36} onclick={() => (expanded = !expanded)}>
+        <btn variant="plain" minheight={44} pressed={{ opacity: 0.72 }} onclick={() => (expanded = !expanded)}>
           <txt font="subheadline" fontname={mediumFont} size={13} color={colors.foreground}
-            padding={{ horizontal: 10, vertical: 6 }} background={colors.muted}
-            radius={cossRadius.md} border={{ color: colors.border, width: 1 }}>
+            padding={{ horizontal: 10, vertical: 6 }}>
             {expanded ? "Show less" : `${shelf.tracks.length - limit} more`}
           </txt>
         </btn>
@@ -65,11 +64,10 @@
       {#each tracks as track (track.id)}
         {@const current = track.id === currentId}
         <btn variant="plain" onclick={() => onplay?.(track, shelf.tracks)}
+          a11ytraits={current ? "selected" : undefined}
           a11ylabel={`${current && playing ? "Pause" : "Play"} ${track.title}${track.artist ? `, ${track.artist}` : ""}`}>
-          <hstack spacing={12} padding={{ horizontal: 10, vertical: 8 }} radius={cossRadius.lg} maxwidth="infinity"
-            framealignment="leading" background={current ? colors.muted : "clear"}
-            border={current ? { color: colors.border, width: 1 } : undefined}
-            pressed={{ background: colors.pressed, opacity: 0.72 }}>
+          <hstack spacing={12} padding={{ horizontal: 10, vertical: 8 }} maxwidth="infinity"
+            framealignment="leading" pressed={{ opacity: 0.72 }}>
             <Cover src={track.thumbnail} size={48} radius={6} />
             <vstack alignment="leading" spacing={2} maxwidth="infinity" framealignment="leading">
               <txt font="subheadline" fontname={mediumFont} size={14} lines={2}>{track.title}</txt>

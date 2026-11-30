@@ -68,7 +68,7 @@
             <spacer />
           </hstack>
         {/if}
-        <txt font="title2" weight="semibold">{current?.title ?? "Choose a track"}</txt>
+        <txt font="title2" weight="semibold" lines={1}>{current?.title ?? "Choose a track"}</txt>
         {#if current?.artist}<txt color="secondary">{current.artist}</txt>{/if}
         {#if current && playbackState}
           {#if playbackState.duration > 0}
@@ -99,22 +99,34 @@
           <txt color="red">{problem || playbackState?.error}</txt>
         {/if}
         <hstack spacing={12} maxwidth="infinity" padding={{ vertical: 4 }}>
-          <btn disabled={!canGoBack} onclick={() => run(() => playback.previous())}>Previous</btn>
+          <btn variant="plain" width={44} height={44} disabled={!canGoBack} a11ylabel="Previous track"
+            pressed={{ opacity: 0.72 }} onclick={() => run(() => playback.previous())}>
+            <sfsymbol name="backward.fill" size={22} a11yhidden />
+          </btn>
           <spacer />
           <btn
-            variant="prominent"
+            variant="plain"
+            width={44}
+            height={44}
             disabled={!playbackState?.tracks.length}
+            a11ylabel={playbackState?.playing ? "Pause" : "Play"}
+            pressed={{ opacity: 0.72 }}
             onclick={() => run(() => playback.toggle())}
-          >{playbackState?.playing ? "Pause" : "Play"}</btn>
+          >
+            <sfsymbol name={playbackState?.playing ? "pause.fill" : "play.fill"} size={30} a11yhidden />
+          </btn>
           <spacer />
-          <btn disabled={!canAdvance} onclick={() => run(() => playback.next())}>Next</btn>
+          <btn variant="plain" width={44} height={44} disabled={!canAdvance} a11ylabel="Next track"
+            pressed={{ opacity: 0.72 }} onclick={() => run(() => playback.next())}>
+            <sfsymbol name="forward.fill" size={22} a11yhidden />
+          </btn>
         </hstack>
       </sectionview>
       <sectionview header="Queue">
         {#each playbackState?.tracks ?? [] as track, index (`${index}:${track.id}`)}
           <btn onclick={() => run(() => playback.play(index))}>
             <hstack>
-              <txt weight={index === playbackState?.index ? "semibold" : "regular"}>{track.title}</txt>
+              <txt weight={index === playbackState?.index ? "semibold" : "regular"} lines={1}>{track.title}</txt>
               <spacer />
               {#if track.duration > 0}<txt color="secondary">{time(track.duration)}</txt>{/if}
             </hstack>

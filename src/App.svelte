@@ -4,6 +4,7 @@
   import { onMount } from "svelte";
   import Explore from "./Explore.svelte";
   import Library from "./Library.svelte";
+  import NowPlaying from "./NowPlaying.svelte";
   import Player from "./Player.svelte";
   import { connectPlaybackBridge, customCatalogServer } from "./lib/catalog";
   import { connectLibrary } from "./lib/library";
@@ -11,6 +12,7 @@
   import { displayFont, catalogColors } from "./catalog/style";
 
   let selection = $state<string | number>("explore");
+  let playerSheetOpen = $state(false);
   let api = $state.raw<SupabaseClient | null>(null);
   let user = $state.raw<User | null>(null);
   let ready = $state(false);
@@ -51,7 +53,7 @@
   <tab title="Explore" symbol="safari" value="explore">
     {#if !customCatalogServer || (api && user)}
       {#key userId ?? "direct"}
-        <Explore {api} onplayer={() => (selection = "player")} />
+        <Explore {api} onplayer={() => (playerSheetOpen = true)} />
       {/key}
     {:else}
       <navstack>
@@ -79,8 +81,17 @@
     {/if}
   </tab>
   <tab title="Library" symbol="music.note.list" value="library">
-    <Library {api} {user} {ready} {connectionError} onplay={() => (selection = "player")} />
+    <Library {api} {user} {ready} {connectionError} onplay={() => (playerSheetOpen = true)} />
   </tab>
   <tab title="Player" symbol="play.circle" value="player"><Player /></tab>
 </tabview>
+
+<sheet
+  bind:presented={playerSheetOpen}
+  detents={["large"]}
+  dragindicator="visible"
+  cornerradius={28}
+>
+  <NowPlaying onclose={() => (playerSheetOpen = false)} />
+</sheet>
 </QueryClientProvider>

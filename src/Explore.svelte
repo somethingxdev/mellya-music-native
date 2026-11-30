@@ -60,6 +60,7 @@
   let openingId = $state<string>();
   let playError = $state("");
   let request: AbortController | undefined;
+  let openTimer: ReturnType<typeof setTimeout> | undefined;
 
   onMount(() => {
     const unsubscribe = playback.on("changed", (next) => (playbackState = next));
@@ -73,6 +74,7 @@
       unsubscribe();
       request?.abort();
       searchRequest?.abort();
+      if (openTimer) clearTimeout(openTimer);
     };
   });
 
@@ -86,8 +88,16 @@
   }
 
   function openPlayer() {
-    searchOpen = false;
-    onplayer();
+    if (openTimer) clearTimeout(openTimer);
+    if (searchOpen) {
+      searchOpen = false;
+      openTimer = setTimeout(() => {
+        openTimer = undefined;
+        onplayer();
+      }, 280);
+    } else {
+      onplayer();
+    }
   }
 
   async function refreshExplore() {
@@ -115,11 +125,23 @@
     }
   }
 
-  async function play(track: Track, queue?: Track[]) {
+  async function play(track: Track, queue?: Track[], openSheet = true) {
     playError = "";
     if (current?.id === track.id && !playbackState?.error) {
       request?.abort();
       openingId = undefined;
+      if (openSheet) {
+        if (!playing) {
+          try {
+            await playback.toggle();
+          } catch (error) {
+            playError = message(error);
+            return;
+          }
+        }
+        openPlayer();
+        return;
+      }
       try {
         await playback.toggle();
       } catch (error) {
@@ -133,6 +155,7 @@
     openingId = track.id;
     try {
       await playCatalogTrack(api, track, controller.signal, queue);
+      if (!controller.signal.aborted && openSheet) openPlayer();
     } catch (error) {
       if (!controller.signal.aborted) playError = message(error);
     } finally {
@@ -159,7 +182,7 @@
         </vstack>
       </hstack>
     </btn>
-    <btn variant="plain" width={44} height={44} onclick={() => play(track)}
+    <btn variant="plain" width={44} height={44} onclick={() => play(track, undefined, false)}
       a11ylabel={playing ? "Pause" : "Play"}>
       <sfsymbol name={playing ? "pause.circle.fill" : "play.circle.fill"} font="largeTitle" a11yhidden />
     </btn>

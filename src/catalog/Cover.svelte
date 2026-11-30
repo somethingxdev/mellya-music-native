@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { catalogColors } from "./style";
+  import { catalogColors, coverRadius } from "./style";
 
-  let { src, size, radius = 8, symbol = "music.note" }: {
+  let { src, size, radius = coverRadius, symbol = "music.note" }: {
     src?: string | null;
     size: number;
     radius?: number;
@@ -11,7 +11,7 @@
 
 {#snippet emptyCover()}
   <zstack width={size} height={size} background={catalogColors().muted}>
-    <sfsymbol name={symbol} font={size >= 96 ? "title" : "callout"} color="secondary" />
+    <sfsymbol name={symbol} size={size >= 200 ? 50 : size >= 96 ? 30 : 16} color={catalogColors().caption} />
   </zstack>
 {/snippet}
 

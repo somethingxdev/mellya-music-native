@@ -23,6 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+      - run: npm test
 
   ios:
     name: Build iPhone IPA

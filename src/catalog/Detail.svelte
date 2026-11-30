@@ -6,7 +6,7 @@
   import { catalogPageQuery } from "../lib/queries";
   import Cover from "./Cover.svelte";
   import MusicShelf from "./MusicShelf.svelte";
-  import { catalogColors, displayFont, textFont } from "./style";
+  import { catalogColors, coverRadius, displayFont } from "./style";
 
   let { api, item, onopen, onplay, currentId, openingId, playing }: {
     api: SupabaseClient | null;
@@ -22,20 +22,37 @@
   const thumbnail = $derived(page.data?.thumbnail ?? item.thumbnail);
   const title = $derived(page.data?.title || item.title);
   const subtitle = $derived(page.data?.subtitle ?? item.subtitle);
-  const size = $derived(env.viewportWidth >= 650 ? 192 : 144);
+  const size = $derived(env.viewportWidth >= 650 ? 236 : 188);
+  const colors = $derived(catalogColors());
+  const queue = $derived(page.data?.sections.find((shelf) => shelf.tracks.length)?.tracks ?? []);
+  const collection = $derived(item.kind === "album" || item.kind === "playlist");
 </script>
 
 {#if page.isPending && page.isFetching}
-  <rectangle fill="primary" width={72} height={2} a11ylabel={`Loading ${item.title}`} />
+  <progressview>Loading {item.title}</progressview>
 {/if}
-<vstack alignment="leading" spacing={12}>
+<vstack alignment="center" spacing={12} maxwidth="infinity">
   {#if thumbnail}
-    <Cover src={thumbnail} {size} radius={item.kind === "artist" ? size / 2 : 10} />
+    <Cover src={thumbnail} {size} radius={item.kind === "artist" ? size / 2 : coverRadius} />
   {/if}
-  <txt font="largeTitle" fontname={displayFont} size={item.kind === "category" ? 48 : 36}
-    tracking={-0.9} a11ytraits="header">{title}</txt>
+  <txt font={thumbnail ? "title" : "largeTitle"} fontname={displayFont} alignment="center"
+    tracking={-0.6} a11ytraits="header">{title}</txt>
   {#if subtitle}
-    <txt font="body" fontname={textFont} size={16} color={catalogColors().caption}>{subtitle}</txt>
+    <txt font="subheadline" color={colors.caption} alignment="center">{subtitle}</txt>
+  {/if}
+  {#if collection && queue.length}
+    <btn variant="plain" minheight={44} padding={{ horizontal: 28 }}
+      pressed={{ opacity: 0.72 }} disabled={openingId === queue[0].id}
+      onclick={() => onplay(queue[0], queue)} a11ylabel={`Play ${title}`}>
+      <hstack spacing={8}>
+        {#if openingId === queue[0].id}
+          <progressview controlsize="small">Opening…</progressview>
+        {:else}
+          <sfsymbol name="play.fill" size={13} color={colors.accent} a11yhidden />
+          <txt font="headline" color={colors.accent}>Play</txt>
+        {/if}
+      </hstack>
+    </btn>
   {/if}
 </vstack>
 {#if page.isPaused && !page.data}

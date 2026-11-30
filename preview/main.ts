@@ -19,7 +19,7 @@ const DEVICES: Record<
 };
 
 const envConfig: PreviewEnvConfig = {
-  colorScheme: "light",
+  colorScheme: "dark",
   viewportWidth: DEVICES["iphone-16-pro"].width,
   viewportHeight: DEVICES["iphone-16-pro"].height,
   safeAreaInsets: { top: 54, leading: 0, bottom: 28, trailing: 0 },

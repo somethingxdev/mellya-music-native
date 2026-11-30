@@ -3,13 +3,19 @@
 A separate iOS client for Mellya. Svelte drives native SwiftUI views through
 [swiftui-svelte](https://github.com/firatciftci/swiftui-svelte); there is no WebView.
 
-Explore opens on launch and loads the YouTube Music catalog directly from the
+Home opens on launch and loads the YouTube Music catalog directly from the
 device via InnerTube (`src/lib/youtube.ts`), with no backend server required.
 Browse moods and genres, charts, new releases, and YouTube Music shelves, search
-tracks, or play from Library search and recent likes. `AVQueuePlayer` handles
-queue playback, lock-screen controls (`MediaPlayer`), and background audio. The
-Player tab also has two bundled AAC tones for testing queue and background
-playback offline.
+tracks, or replay music from Liked and History. Now Playing holds playback controls
+and the queue. `AVQueuePlayer` handles lock-screen controls and background audio.
+
+YouTube audio is resolved on the device by
+[alexeichhorn/YouTubeKit](https://github.com/alexeichhorn/YouTubeKit), pinned to
+`7e06ef7aa5bf3498491dd2318cb3b2fb829d87d8` (MIT). The native queue selects
+audio-only M4A, waits until the stream is available before opening it, and resolves
+upcoming tracks in Swift. Extraction uses the local method. This path currently
+plays at unity gain; it does not apply the previous resolver's loudness adjustment.
+Browser preview supports the bundled tones; YouTubeKit needs the native app.
 
 ## Development
 
@@ -26,6 +32,8 @@ npm run build
 These commands also run on Windows, but the native UI needs an iPhone or a Mac
 with Xcode 27 and an iOS simulator runtime. `npm run dev` serves a live-reload
 bundle for debug builds; it does not render the UI in a browser.
+
+Run `npm run preview:ui` for a browser preview of the app's view tree and layouts.
 
 On a Mac, to install and run the app in the iOS simulator:
 
@@ -44,7 +52,7 @@ publishes the unsigned `MellyaMusic.ipa` under the run's **Artifacts**.
 Download it from GitHub, open **My Apps → +** in **AltStore Classic** on your iPhone,
 and select the file. AltStore signs it with your Apple account during installation.
 
-To enable the Library tab against an existing Supabase project in the artifact,
+To enable Liked and History against an existing Mellya Supabase project in the artifact,
 set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` under
 **Settings → Secrets and variables → Actions → Variables**. Explore, search, and
 YouTube Music playback work without any variables. Optionally set
@@ -61,22 +69,32 @@ When updating the renderer, update both dependencies together.
 
 ## Playback smoke check on iPhone
 
-1. Open the app and play the first tone. Its duration is 24 seconds; the next item
-   should appear as queued in the player at about `0:09`.
+For YouTubeKit, search for a song and play it through to the end, seek near the
+end, then check Next/Previous and automatic queue advance while locked. Quickly
+select a different song while one is loading to check cancellation. Include
+`kJQP7kiw5Fk`, which returned HTTP 403 on a tail request with the old resolver.
+The initial load can include a short wait imposed by YouTube's stream availability.
+Run `npm test` for catalog-to-native routing checks; the CI iOS job builds the Swift integration.
+
+1. From Liked or History, tap the waveform to open Now Playing. Open the queue,
+   choose **Load demo tones**, then tap the first tone. It lasts 24 seconds.
 2. Start the first tone again and lock the screen before `0:09`. Listen for the
    second, higher tone after the first ends. After the second ends, playback should stop.
-3. Unlock the phone, replay a tone, and check pause/resume, Next, Clear queue, and Reset demo.
+3. Unlock the phone, replay a tone, and check pause/resume, Next, and Clear queue.
 
 The app declares the background audio mode, but the locked-screen scenario needs
 a physical iPhone.
 
-## Library
+## Liked and History
 
 Copy `.env.example` to `.env.local` and set the same Supabase URL and publishable
 key as the web app. Never use a secret or service-role key in a client build.
 Rebuild the JS bundle, then sign in with an existing Mellya email and password.
-The app stores the session in the iOS Keychain and reads up to 50 recent catalog
-likes through the existing database policies. A tap opens one track in Player.
+The app stores the session in the iOS Keychain. Tap the heart in Now Playing
+to save or remove the current catalog track. After 30 seconds of playback a listen
+is added to the account's history, including automatic queue advances. Demo tones
+are not recorded. Both tabs use the web app's existing tables and row policies;
+tracks load newest first in pages of 50. Tap a playable entry to start there.
 
 ## Catalog server
 
@@ -94,7 +112,7 @@ Keep `/catalog/*` and `/audio/*` on the same server instance: playback links
 expire and are kept in that process's memory.
 The genre mascots are served from the Pocketmusic checkout under `/art/genres/*`.
 
-For a streaming smoke check, sign in and reopen the app. Explore should load
+For a streaming smoke check, sign in and reopen the app. Home should load
 without a search. Open a genre and an album, tap a song, and check that the mini
 player appears and the audio plays past the first minute. Search for a song or
-tap a recent like in Library to check that it opens the full Player.
+tap a track in Liked or History to check that it opens Now Playing.

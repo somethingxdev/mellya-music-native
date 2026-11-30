@@ -2,5 +2,5 @@
   "extends": "swiftui-svelte/tsconfig",
   "compilerOptions": { "rootDirs": [".", "./.swiftui-svelte/types"] },
   "svelteOptions": { "namespace": "swiftuiSvelte" },
-  "include": ["src", "*.ts", ".swiftui-svelte/types"]
+  "include": ["src", "preview", "*.ts", ".swiftui-svelte/types"]
 }

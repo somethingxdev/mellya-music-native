@@ -59,7 +59,7 @@ export function serializeTree(node: MirrorNode | null, depth = 0): string {
   if (node.kind === "element") {
     const attrs = [...node.attributes.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
+      .map(([k, v]) => `${k}=${JSON.stringify(node.name === "securefield" && k === "value" ? "••••" : v)}`)
       .join(" ");
     line = `${indent}<${node.name}${attrs ? " " + attrs : ""}>`;
   } else if (node.kind === "fragment") {
@@ -300,10 +300,13 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
   });
 
   const originalFetch = window.fetch.bind(window);
+  const sample = { track_id: "kJQP7kiw5Fk", title: "Despacito", artist: "Luis Fonsi", duration: 282, thumbnail: null };
+  const demoLikes = new Map([[sample.track_id, sample]]);
+  const demoHistory = [{ ...sample, id: 1, played_at: new Date().toISOString() }];
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
 
-    if (isDemoUserEnabled() && url.includes(".supabase.co/")) {
+    if (isDemoUserEnabled() && url.startsWith(`${import.meta.env.VITE_SUPABASE_URL}/`)) {
       if (url.includes("/auth/v1/user")) {
         return new Response(
           JSON.stringify({
@@ -316,18 +319,21 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
         );
       }
       if (url.includes("/rest/v1/likes")) {
-        return new Response(
-          JSON.stringify([
-            {
-              track_id: "demo-liked-1",
-              title: "Midnight Echoes",
-              artist: "Mellya Demo",
-              duration: 214,
-              thumbnail: null,
-            },
-          ]),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
+        const filter = new URL(url).searchParams.get("track_id");
+        if (init?.method === "POST") {
+          const row = JSON.parse(String(init.body)) as typeof sample;
+          demoLikes.set(row.track_id, row);
+        } else if (init?.method === "DELETE" && filter?.startsWith("eq.")) {
+          demoLikes.delete(filter.slice(3));
+        }
+        return Response.json([...demoLikes.values()].filter((row) => !filter?.startsWith("eq.") || row.track_id === filter.slice(3)));
+      }
+      if (url.includes("/rest/v1/history")) {
+        if (init?.method === "POST") {
+          const row = JSON.parse(String(init.body)) as typeof sample;
+          demoHistory.unshift({ ...row, id: demoHistory.length + 1, played_at: new Date().toISOString() });
+        }
+        return Response.json(demoHistory);
       }
     }
 
@@ -382,8 +388,8 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
         playback: {
           snapshot: "async",
           play: "async",
-          playRemote: "async",
           setQueue: "async",
+          playYouTube: "async",
           resolveSource: "async",
           failSource: "async",
           toggle: "async",

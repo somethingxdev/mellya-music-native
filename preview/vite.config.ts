@@ -12,41 +12,6 @@ function previewMiddlewarePlugin(): Plugin {
           res.end();
           return;
         }
-        if (req.url?.startsWith("/__audio_proxy?")) {
-          void (async () => {
-            try {
-              const parsed = new URL(req.url!, "http://localhost");
-              const targetUrl = parsed.searchParams.get("url") ?? "";
-              const ua = parsed.searchParams.get("ua") ?? "";
-              const target = new URL(targetUrl);
-              if (
-                target.protocol !== "https:" ||
-                (!target.hostname.endsWith(".googlevideo.com") &&
-                  target.hostname !== "googlevideo.com")
-              ) {
-                res.statusCode = 403;
-                res.end("Forbidden audio target");
-                return;
-              }
-              const headers: Record<string, string> = {};
-              if (ua) headers["User-Agent"] = ua;
-              const range = req.headers.range;
-              if (typeof range === "string") headers["Range"] = range;
-              const upstream = await fetch(target.href, { headers });
-              res.statusCode = upstream.status;
-              for (const header of ["content-type", "content-length", "content-range", "accept-ranges"]) {
-                const value = upstream.headers.get(header);
-                if (value) res.setHeader(header, value);
-              }
-              const bytes = new Uint8Array(await upstream.arrayBuffer());
-              res.end(bytes);
-            } catch {
-              res.statusCode = 502;
-              res.end("Audio proxy error");
-            }
-          })();
-          return;
-        }
         if (req.url !== "/__yt_proxy" || req.method !== "POST") {
           next();
           return;

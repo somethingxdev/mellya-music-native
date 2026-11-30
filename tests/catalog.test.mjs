@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { loadModule } from "./module.mjs";
+
+// Exercise the real catalog routing with the platform bridge replaced, without an iPhone.
+async function catalog(catalogUrl) {
+  const calls = [];
+  const playback = {
+    playYouTube: (...args) => calls.push(["youtube", ...args]),
+    setQueue: (...args) => calls.push(["server", ...args]),
+  };
+  const youtube = await loadModule("../src/lib/youtube.ts", {});
+  const module = await loadModule("../src/lib/catalog.ts", {
+    "./youtube": youtube,
+    "swiftui-svelte/native": { nativeModule: () => playback },
+  }, { VITE_MELLYA_CATALOG_URL: catalogUrl });
+  return { play: module.playCatalogTrack, calls };
+}
+
+const tracks = ["kJQP7kiw5Fk", "dQw4w9WgXcQ"].map((id) => ({
+  id, title: id, artist: "Artist", duration: 200, thumbnail: "https://example.com/cover.jpg",
+}));
+
+test("YouTube queue and selected index go to Swift without a JS stream request", async () => {
+  const { play, calls } = await catalog();
+  const signal = new AbortController().signal;
+  await play(null, tracks[1], signal, tracks);
+  assert.deepEqual(calls, [["youtube", tracks, 1, signal]]);
+});
+
+test("a cancelled selection never starts a native queue", async () => {
+  const { play, calls } = await catalog();
+  const controller = new AbortController();
+  controller.abort();
+  await play(null, tracks[0], controller.signal, tracks);
+  assert.deepEqual(calls, []);
+});
+
+test("an unsupported like cannot block a playable track or change its identity", async () => {
+  const { play, calls } = await catalog();
+  const track = { ...tracks[0], thumbnail: null };
+  const original = { ...track, id: "original:42" };
+  const signal = new AbortController().signal;
+  await play(null, track, signal, [original, track]);
+  assert.deepEqual(calls, [["youtube", [track], 0, signal]]);
+  await assert.rejects(play(null, original, signal), /unavailable/);
+});
+
+test("replaying a repeated history entry starts at the selected occurrence", async () => {
+  const { play, calls } = await catalog();
+  const queue = [...tracks, { ...tracks[0] }];
+  const signal = new AbortController().signal;
+  await play(null, queue[2], signal, queue);
+  assert.deepEqual(calls, [["youtube", queue, 2, signal]]);
+});
+
+test("configured catalog server still requires its authenticated stream path", async () => {
+  const { play, calls } = await catalog("https://catalog.example.com");
+  await assert.rejects(play(null, tracks[0], new AbortController().signal), /Sign in/);
+  assert.deepEqual(calls, []);
+});
+
+test("feed parsing preserves clip IDs and does not search for replacement artwork", async (t) => {
+  const youtube = await loadModule("../src/lib/youtube.ts", {});
+  const entries = tracks.map(({ id }) => ({
+    musicResponsiveListItemRenderer: {
+      playlistItemData: { videoId: id },
+      flexColumns: ["Stay", "Artist"].map((text) => ({
+        musicResponsiveListItemFlexColumnRenderer: { text: { runs: [{ text }] } },
+      })),
+    },
+  }));
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({
+    contents: { singleColumnBrowseResultsRenderer: { tabs: [{ tabRenderer: {
+      content: { sectionListRenderer: { contents: [{ musicShelfRenderer: { contents: entries } }] } },
+    } }] } },
+  }));
+  const page = await youtube.ytGetFeedPage(1, new AbortController().signal);
+  assert.deepEqual(page.sections[0].tracks.map((track) => track.id), tracks.map((track) => track.id));
+  assert.equal(fetch.mock.callCount(), 1);
+});

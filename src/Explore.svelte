@@ -3,11 +3,10 @@
   import { createInfiniteQuery, createQuery } from "@tanstack/svelte-query";
   import { onMount } from "svelte";
   import { env } from "swiftui-svelte/env";
-  import { nativeModule, type NativeTypes } from "swiftui-svelte/native";
+  import { playback, player } from "./lib/player.svelte";
   import {
     getExplore,
     getFeedPage,
-    playCatalogTrack,
     searchTracks,
     type CatalogItem,
     type Shelf,
@@ -18,7 +17,7 @@
   import GenreAlbums from "./catalog/GenreAlbums.svelte";
   import GenreShelf from "./catalog/GenreShelf.svelte";
   import MusicShelf from "./catalog/MusicShelf.svelte";
-  import { catalogColors, cossRadius, displayFont, mediumFont, textFont } from "./catalog/style";
+  import { catalogColors, displayFont } from "./catalog/style";
 
   let { api, onplayer }: { api: SupabaseClient | null; onplayer: () => void } = $props();
   const explore = createQuery(() => ({
@@ -40,8 +39,12 @@
       explore.data?.genres?.find((shelf) => shelf.items.some((item) => item.kind === "category"))
     )?.items ?? [],
   );
+  const firstGenreShelf = $derived(explore.data?.genres?.[0]);
+  const releaseShelf = $derived(explore.data?.charts?.find(
+    (shelf) => shelf.items.some((item) => item.kind === "album"),
+  ));
   const colors = $derived(catalogColors());
-  const gutter = $derived(env.viewportWidth >= 700 ? 32 : 16);
+  const gutter = $derived(env.viewportWidth >= 700 ? 32 : 20);
   let path = $state.raw<CatalogItem[]>([]);
 
   let searchOpen = $state(false);
@@ -52,27 +55,19 @@
   let searchResults = $state.raw<Track[]>([]);
   let searchRequest: AbortController | undefined;
 
-  const playback = nativeModule("playback");
-  let playbackState = $state.raw<NativeTypes.PlaybackState>();
-  const current = $derived(playbackState?.tracks[playbackState.index ?? -1]);
+  const playbackState = $derived(player.state);
+  const current = $derived(player.current);
   const remoteTrack = $derived(current?.id.startsWith("demo-") ? undefined : current);
   const playing = $derived(playbackState?.playing ?? false);
-  let openingId = $state<string>();
-  let playError = $state("");
-  let request: AbortController | undefined;
+  const canAdvance = $derived(
+    !!playbackState && (playbackState.index ?? -1) + 1 < playbackState.tracks.length,
+  );
+  const openingId = $derived(player.opening);
+  const playError = $derived(player.error);
   let openTimer: ReturnType<typeof setTimeout> | undefined;
 
   onMount(() => {
-    const unsubscribe = playback.on("changed", (next) => (playbackState = next));
-    let mounted = true;
-    void playback.snapshot().then(
-      (snapshot) => { if (mounted) playbackState ??= snapshot; },
-      (error: unknown) => { if (mounted) playError = message(error); },
-    );
     return () => {
-      mounted = false;
-      unsubscribe();
-      request?.abort();
       searchRequest?.abort();
       if (openTimer) clearTimeout(openTimer);
     };
@@ -126,40 +121,12 @@
   }
 
   async function play(track: Track, queue?: Track[], openSheet = true) {
-    playError = "";
     if (current?.id === track.id && !playbackState?.error) {
-      request?.abort();
-      openingId = undefined;
-      if (openSheet) {
-        if (!playing) {
-          try {
-            await playback.toggle();
-          } catch (error) {
-            playError = message(error);
-            return;
-          }
-        }
-        openPlayer();
-        return;
-      }
-      try {
-        await playback.toggle();
-      } catch (error) {
-        playError = message(error);
-      }
-      return;
-    }
-    request?.abort();
-    const controller = new AbortController();
-    request = controller;
-    openingId = track.id;
-    try {
-      await playCatalogTrack(api, track, controller.signal, queue);
-      if (!controller.signal.aborted && openSheet) openPlayer();
-    } catch (error) {
-      if (!controller.signal.aborted) playError = message(error);
-    } finally {
-      if (request === controller) openingId = undefined;
+      player.cancel();
+      if (!playing || !openSheet) await player.command(() => playback.toggle());
+      if (openSheet && !player.error) openPlayer();
+    } else if (await player.select(api, track, queue)) {
+      if (openSheet) openPlayer();
     }
   }
 </script>
@@ -169,65 +136,79 @@
 {/snippet}
 
 {#snippet playbackBar(track: Track)}
-  <hstack spacing={8} padding={{ horizontal: 12, vertical: 8 }} background={colors.card}
-    radius={cossRadius.card} border={{ color: colors.border, width: 1 }}
-    shadow={{ color: "#00000018", radius: 10, y: 4 }} maxwidth="infinity">
+  <hstack spacing={0} background={colors.card} maxwidth="infinity">
     <btn variant="plain" onclick={openPlayer}
       a11ylabel={`Open player, ${track.title}${track.artist ? `, ${track.artist}` : ""}`} maxwidth="infinity">
-      <hstack spacing={12} maxwidth="infinity" minheight={44}>
-        <Cover src={track.thumbnail} size={40} radius={8} />
+      <hstack spacing={12} maxwidth="infinity" minheight={56} padding={{ trailing: 4 }}>
+        <Cover src={track.thumbnail} size={56} radius={0} />
         <vstack alignment="leading" spacing={2} maxwidth="infinity" framealignment="leading">
-          <txt font="subheadline" fontname={mediumFont} size={14} lines={1}>{track.title}</txt>
+          <txt font="subheadline" weight="semibold" lines={1}>{track.title}</txt>
           {#if track.artist}
-            <txt font="caption" fontname={textFont} size={12} color={colors.caption} lines={1}>{track.artist}</txt>
+            <txt font="caption" color={colors.caption} lines={1}>{track.artist}</txt>
           {/if}
         </vstack>
       </hstack>
     </btn>
     <btn variant="plain" width={44} height={44} onclick={() => play(track, undefined, false)}
       a11ylabel={playing ? "Pause" : "Play"}>
-      <sfsymbol name={playing ? "pause.fill" : "play.fill"} size={24} a11yhidden />
+      <sfsymbol name={playing ? "pause.fill" : "play.fill"} size={20} color={colors.foreground} a11yhidden />
+    </btn>
+    <btn variant="plain" width={44} height={44} disabled={!canAdvance} onclick={() => player.command(() => playback.next())} a11ylabel="Next track">
+      <sfsymbol name="forward.end.fill" size={20} color={colors.foreground} a11yhidden />
     </btn>
   </hstack>
 {/snippet}
 
 {#snippet playbackControls()}
-  {#if remoteTrack || playError}
-    <vstack spacing={6} padding={{ horizontal: 8, bottom: 8 }} background={colors.page}>
+  {#if remoteTrack || playError || playbackState?.error}
+    <vstack spacing={0} background={colors.page}>
       {#if playError || playbackState?.error}
-        <txt font="footnote" color="red">{playError || playbackState?.error}</txt>
+        <txt font="footnote" color="red" padding={8}>{playError || playbackState?.error}</txt>
       {/if}
       {#if remoteTrack}
+        <rectangle fill={colors.border} height={1} maxwidth="infinity" a11yhidden />
         {@render playbackBar(remoteTrack)}
+        {#if playbackState && playbackState.duration > 0}
+          {@const progress = Math.min(1, Math.max(0, playbackState.position / playbackState.duration))}
+          <zstack alignment="leading" height={2} maxwidth="infinity" background={colors.muted} clipped a11yhidden>
+            <rectangle fill={colors.accent} height={2} width={progress * env.viewportWidth} />
+          </zstack>
+        {/if}
       {/if}
     </vstack>
   {/if}
 {/snippet}
 
 <navstack onpop={(depth) => (path = path.slice(0, depth))}>
-  <screen title="Explore" navbarvisibility="hidden">
+  <screen title="Home" navbarvisibility="hidden">
     <vstack spacing={0} background={colors.page} maxheight="infinity">
-      {#if (explore.isPending && !explore.isError) || (feed.isPending && !feed.isError)}
-        <hstack maxwidth="infinity" framealignment="leading">
-          <rectangle fill="primary" width={72} height={2} a11ylabel="Loading Explore" />
-        </hstack>
-      {/if}
       <scrollview maxheight="infinity" indicators={false} onrefresh={refreshExplore}>
-        <lazyvstack alignment="leading" spacing={48} padding={{ horizontal: gutter, top: 24, bottom: 48 }}
+        <lazyvstack alignment="leading" spacing={28} padding={{ horizontal: gutter, top: 12, bottom: 40 }}
           maxwidth="infinity" framealignment="leading">
           <hstack alignment="center" spacing={12} maxwidth="infinity">
-            <txt font="largeTitle" fontname={displayFont} size={36} tracking={-0.9} a11ytraits="header"
-              maxwidth="infinity" framealignment="leading">Explore</txt>
+            <txt font="largeTitle" fontname={displayFont} size={42} tracking={-1.3} a11ytraits="header"
+              maxwidth="infinity" framealignment="leading">Home</txt>
             <btn variant="plain" width={44} height={44}
-              pressed={{ opacity: 0.72 }} onclick={() => (searchOpen = true)} a11ylabel="Search music">
-              <sfsymbol name="magnifyingglass" size={17} color={colors.foreground} a11yhidden />
+               pressed={{ opacity: 0.72 }} onclick={() => (searchOpen = true)} a11ylabel="Search music">
+              <sfsymbol name="magnifyingglass" size={22} color={colors.foreground} a11yhidden />
             </btn>
           </hstack>
-          {#each explore.data?.genres ?? [] as shelf (shelf.id)}
+          {#if explore.isPending && feed.isPending}
+            <progressview>Loading music</progressview>
+          {/if}
+          {#if firstGenreShelf}
+            <GenreShelf shelf={firstGenreShelf} onopen={open} />
+          {/if}
+          {#if releaseShelf}
+            {@render shelfView(releaseShelf, Infinity)}
+          {/if}
+          {#each explore.data?.genres?.slice(1) ?? [] as shelf (shelf.id)}
             <GenreShelf {shelf} onopen={open} />
           {/each}
           {#each explore.data?.charts ?? [] as shelf (shelf.id)}
-            {@render shelfView(shelf, Infinity)}
+            {#if shelf !== releaseShelf}
+              {@render shelfView(shelf, Infinity)}
+            {/if}
           {/each}
           {#if explore.isError || (explore.data && (!explore.data.genres || !explore.data.charts))}
             <vstack alignment="leading" spacing={8}>
@@ -243,7 +224,7 @@
               {#if genreCount < genres.length}
                 <btn variant="plain" minheight={44} maxwidth="infinity"
                   pressed={{ opacity: 0.72 }} onclick={() => (genreCount += 6)}>
-                  <txt fontname={mediumFont} size={14} color={colors.foreground} maxwidth="infinity"
+                  <txt font="subheadline" weight="semibold" color={colors.foreground} maxwidth="infinity"
                     padding={{ vertical: 10 }}>More genres</txt>
                 </btn>
               {/if}
@@ -264,7 +245,7 @@
               {#if feed.isFetchNextPageError}<txt color="red">{feed.error?.message}</txt>{/if}
               <btn variant="plain" minheight={44} maxwidth="infinity"
                 pressed={{ opacity: 0.72 }} disabled={feed.isFetching} onclick={() => feed.fetchNextPage()}>
-                <txt fontname={mediumFont} size={14} color={colors.foreground} maxwidth="infinity"
+                <txt font="subheadline" weight="semibold" color={colors.foreground} maxwidth="infinity"
                   padding={{ vertical: 10 }}>
                   {feed.isFetchingNextPage ? "Loading more…" : feed.isFetchNextPageError ? "Try again" : "Show more"}
                 </txt>
@@ -277,10 +258,10 @@
     </vstack>
   </screen>
   {#each path as item, depth (`${depth}:${item.kind}:${item.id}`)}
-    <screen title={item.title} titledisplaymode="inline">
+    <screen title={item.title} titledisplaymode="inline" navbarbackground={colors.page}>
       <vstack spacing={0} background={colors.page} maxheight="infinity">
         <scrollview maxheight="infinity" indicators={false}>
-          <lazyvstack alignment="leading" spacing={40} padding={{ horizontal: gutter, top: 16, bottom: 48 }}
+          <lazyvstack alignment="leading" spacing={28} padding={{ horizontal: gutter, top: 16, bottom: 40 }}
             maxwidth="infinity" framealignment="leading">
             <Detail {api} {item} onopen={open} onplay={play} currentId={current?.id} {openingId} {playing} />
           </lazyvstack>
@@ -293,7 +274,7 @@
 
 <sheet bind:presented={searchOpen}>
   <navstack>
-    <screen title="Search">
+    <screen title="Search" navbarbackground={colors.page}>
       <toolbar placement="trailing">
         <btn onclick={() => (searchOpen = false)}>Done</btn>
       </toolbar>

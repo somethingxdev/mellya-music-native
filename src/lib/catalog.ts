@@ -1,18 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { nativeModule, type NativeTypes } from "swiftui-svelte/native";
 import {
-  isVideoClipThumbnail,
   ytGetCatalogPage,
   ytGetExplore,
   ytGetFeedPage,
-  ytGetStream,
-  ytResolveAlbumTrack,
   ytSearchTracks,
 } from "./youtube";
 
 const catalogUrl = import.meta.env.VITE_MELLYA_CATALOG_URL;
 export const customCatalogServer = Boolean(catalogUrl);
-export const catalogConfigured = true;
 
 export type Track = NativeTypes.PlaybackTrack;
 type Stream = { url: string; gain: number; userAgent?: string };
@@ -77,7 +73,7 @@ export function getFeedPage(api: SupabaseClient | null, page: number, signal: Ab
   return catalogRequest<FeedPage>(api, `/catalog/feed/${page}`, signal);
 }
 
-export function getCatalogPage(api: SupabaseClient | null, item: CatalogItem, signal: AbortSignal) {
+export async function getCatalogPage(api: SupabaseClient | null, item: CatalogItem, signal: AbortSignal): Promise<CatalogPage> {
   if (!catalogUrl) return ytGetCatalogPage(item, signal);
   return catalogRequest<CatalogPage>(
     api,
@@ -93,7 +89,6 @@ export function genreArtwork(title: string) {
 }
 
 async function streamFor(api: SupabaseClient | null, track: Track, signal: AbortSignal): Promise<Stream> {
-  if (!catalogUrl) return ytGetStream(track.id, signal);
   const params = new URLSearchParams({
     title: track.title,
     artist: track.artist ?? "",
@@ -108,27 +103,30 @@ async function streamFor(api: SupabaseClient | null, track: Track, signal: Abort
   };
 }
 
+export function canPlayTrack(track: Track) {
+  return /^[\w-]{11}$/.test(track.id) || (customCatalogServer && /^original:\d+$/.test(track.id));
+}
+
 export async function playCatalogTrack(
   api: SupabaseClient | null,
   track: Track,
   signal: AbortSignal,
   queue?: Track[],
 ) {
-  const resolvedTrack =
-    !catalogUrl && (!track.thumbnail || isVideoClipThumbnail(track.thumbnail))
-      ? await ytResolveAlbumTrack(track, signal)
-      : track;
   if (signal.aborted) return;
-
-  const stream = await streamFor(api, resolvedTrack, signal);
-  if (signal.aborted) return;
-
-  const list = queue?.length ? queue : [resolvedTrack];
-  const index = list.findIndex((entry) => entry.id === track.id || entry.id === resolvedTrack.id);
-  const tracks = index >= 0 ? list.map((entry, idx) => (idx === index ? resolvedTrack : entry)) : [resolvedTrack];
-  const startIndex = index >= 0 ? index : 0;
+  if (!canPlayTrack(track)) throw new Error("This track is unavailable in this catalog.");
+  const available = queue?.filter(canPlayTrack) ?? [];
+  const index = available.includes(track) ? available.indexOf(track) : available.findIndex((entry) => entry.id === track.id);
+  const tracks = index < 0 ? [track] : available;
+  const startIndex = Math.max(0, index);
 
   const playback = nativeModule("playback");
+  if (!catalogUrl) {
+    await playback.playYouTube(tracks, startIndex, signal);
+    return;
+  }
+  const stream = await streamFor(api, track, signal);
+  if (signal.aborted) return;
   await playback.setQueue(tracks, startIndex, stream.url, stream.gain, stream.userAgent ?? "");
 }
 

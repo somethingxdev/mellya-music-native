@@ -16,6 +16,12 @@ struct MainApp: App {
         playback.onNeedSource = { [weak runtime] track in
             runtime?.emit("needSource", from: "playback", track)
         }
+        playback.onListen = { [weak runtime] track in
+            runtime?.emit("listened", from: "playback", track)
+        }
+        playback.onProgress = { [weak runtime] progress in
+            runtime?.emit("progress", from: "playback", progress)
+        }
         self.runtime = runtime
         runtime.start()
     }
@@ -44,6 +50,7 @@ struct MainApp: App {
     var body: some Scene {
         WindowGroup {
             SvelteView(runtime: runtime)
+                .preferredColorScheme(.dark)
         }
     }
 }

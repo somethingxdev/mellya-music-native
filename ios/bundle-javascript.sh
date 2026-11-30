@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 
-if [ "${CONFIGURATION:-}" = "Debug" ] && [ -f "$SRCROOT/$TARGET_NAME/JavaScript/app.js" ]; then
+js="$SRCROOT/$TARGET_NAME/JavaScript"
+if [ "${CONFIGURATION:-}" = "Debug" ] && [ -s "$js/app.js" ] && { [ -n "${SVELTE_SOURCE:-}" ] || [ -s "$js/dev-server.json" ]; }; then
   exit 0
 fi
 

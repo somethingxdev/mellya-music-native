@@ -1,6 +1,7 @@
 import AVFoundation
 import MediaPlayer
 import SvelteSwiftUI
+@preconcurrency import YouTubeKit
 
 struct PlaybackTrack: Codable {
     let id: String
@@ -20,12 +21,17 @@ struct PlaybackState: Codable {
     let error: String?
 }
 
+struct PlaybackProgress: Codable {
+    let position: Double
+    let duration: Double
+    let prepared: Bool
+}
+
 @MainActor
 final class Playback {
     private struct RemoteSource {
-        let url: URL
+        let asset: AVAsset
         let gain: Float
-        let userAgent: String
     }
 
     private static let demo = [
@@ -35,9 +41,16 @@ final class Playback {
     private static let preloadSeconds: Double = 15
 
     private let player = AVQueuePlayer()
-    private var tracks = Playback.demo
+    private var tracks: [PlaybackTrack] = []
     private var isRemoteQueue = false
     private var remoteSources: [String: RemoteSource] = [:]
+    private var isYouTubeQueue = false
+    private var selectionRevision = 0
+    private var wantsPlayback = false
+    private var heardSeconds: Double = 0
+    private var listenReported = false
+    private var nativeSourceTasks: [String: Task<Void, Never>] = [:]
+    private var failedPreloads: Set<String> = []
     private var requestedSourceIds: Set<String> = []
     private var retriedExpiredIds: Set<String> = []
     private var index: Int?
@@ -55,7 +68,9 @@ final class Playback {
     private var routeObserver: NSObjectProtocol?
     private var commandTargets: [(MPRemoteCommand, Any)] = []
     var onChange: ((PlaybackState) -> Void)?
+    var onProgress: ((PlaybackProgress) -> Void)?
     var onNeedSource: ((PlaybackTrack) -> Void)?
+    var onListen: ((PlaybackTrack) -> Void)?
 
     init() {
         player.actionAtItemEnd = .advance
@@ -83,14 +98,14 @@ final class Playback {
         ) { [weak self] notification in
             guard let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                   type == AVAudioSession.InterruptionType.began.rawValue else { return }
-            Task { @MainActor [weak self] in self?.pause() }
+            Task { @MainActor [weak self] in self?.interrupt() }
         }
         routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
         ) { [weak self] notification in
             guard let reason = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                   reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
-            Task { @MainActor [weak self] in self?.pause() }
+            Task { @MainActor [weak self] in self?.interrupt() }
         }
         configureRemoteCommands()
         updateNowPlaying()
@@ -109,14 +124,19 @@ final class Playback {
     var module: NativeModule {
         NativeModule("playback") {
             Event("changed", of: PlaybackState.self)
+            Event("progress", of: PlaybackProgress.self)
             Event("needSource", of: PlaybackTrack.self)
+            Event("listened", of: PlaybackTrack.self)
             Function("snapshot") { () -> PlaybackState in self.snapshot() }
-            Function("play") { (index: Int) -> Void in self.start(index) }
-            Function("playRemote") { (track: PlaybackTrack, source: String, gain: Double) -> Void in
-                self.setRemoteQueue([track], startIndex: 0, source: source, gain: gain, userAgent: "")
+            Function("play") { (index: Int) -> Void in
+                self.selectionRevision += 1
+                self.start(index)
             }
             Function("setQueue") { (tracks: [PlaybackTrack], startIndex: Int, source: String, gain: Double, userAgent: String) -> Void in
                 self.setRemoteQueue(tracks, startIndex: startIndex, source: source, gain: gain, userAgent: userAgent)
+            }
+            Function("playYouTube") { (tracks: [PlaybackTrack], startIndex: Int) async throws -> Void in
+                try await self.playYouTube(tracks, startIndex: startIndex)
             }
             Function("resolveSource") { (trackId: String, source: String, gain: Double, userAgent: String) -> Void in
                 self.resolveSource(trackId, source: source, gain: gain, userAgent: userAgent)
@@ -137,15 +157,14 @@ final class Playback {
         let center = MPRemoteCommandCenter.shared()
         commandTargets.append((center.playCommand, center.playCommand.addTarget { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self, !self.playing else { return }
+                guard let self, !self.wantsPlayback else { return }
                 self.toggle()
             }
             return .success
         }))
         commandTargets.append((center.pauseCommand, center.pauseCommand.addTarget { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self, self.playing else { return }
-                self.pause()
+                self?.interrupt()
             }
             return .success
         }))
@@ -198,7 +217,7 @@ final class Playback {
 
     private func snapshot() -> PlaybackState {
         PlaybackState(
-            tracks: tracks, index: index, position: position, duration: duration, playing: playing,
+            tracks: tracks, index: index, position: position, duration: duration, playing: wantsPlayback,
             prepared: upcomingItem != nil, error: error
         )
     }
@@ -217,14 +236,23 @@ final class Playback {
         Float(min(1, max(0, gain)))
     }
 
-    private func replaceQueue(_ tracks: [PlaybackTrack]) {
+    private func replaceQueue(
+        _ tracks: [PlaybackTrack], startIndex: Int? = nil, source: RemoteSource? = nil,
+        youTube: Bool = false
+    ) {
         player.pause()
         player.removeAllItems()
         statusObserver = nil
         deactivateAudioSession()
         self.tracks = tracks
-        isRemoteQueue = false
+        isRemoteQueue = startIndex != nil
         remoteSources = [:]
+        for task in nativeSourceTasks.values { task.cancel() }
+        nativeSourceTasks.removeAll()
+        failedPreloads.removeAll()
+        selectionRevision += 1
+        wantsPlayback = false
+        isYouTubeQueue = youTube
         requestedSourceIds = []
         retriedExpiredIds = []
         player.volume = 1
@@ -235,7 +263,44 @@ final class Playback {
         duration = 0
         playing = false
         error = nil
-        publish()
+        if let startIndex, let source {
+            remoteSources[tracks[startIndex].id] = source
+            start(startIndex)
+        } else {
+            publish()
+        }
+    }
+
+    private func playYouTube(_ tracks: [PlaybackTrack], startIndex: Int) async throws {
+        guard tracks.indices.contains(startIndex),
+              tracks.allSatisfy({ $0.id.range(of: "^[A-Za-z0-9_-]{11}$", options: .regularExpression) != nil }) else {
+            throw NSError(domain: "Mellya.YouTube", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "Invalid YouTube queue."
+            ])
+        }
+        selectionRevision += 1
+        let revision = selectionRevision
+        let asset = try await Self.youTubeAsset(for: tracks[startIndex])
+        try Task.checkCancellation()
+        guard selectionRevision == revision else { throw CancellationError() }
+        replaceQueue(tracks, startIndex: startIndex, source: RemoteSource(asset: asset, gain: 1), youTube: true)
+    }
+
+    private static func youTubeAsset(for track: PlaybackTrack) async throws -> AVAsset {
+        try Task.checkCancellation()
+        let streams = try await YouTube(videoID: track.id, methods: [.local]).streams
+        guard let stream = streams
+            .filter({ $0.includesAudioTrack && !$0.includesVideoTrack && $0.fileExtension == .m4a && $0.isNativelyPlayable })
+            .max(by: { ($0.bitrate ?? 0) < ($1.bitrate ?? 0) }),
+              stream.url.scheme == "https" else {
+            throw NSError(domain: "Mellya.YouTube", code: 2, userInfo: [
+                NSLocalizedDescriptionKey: "YouTube did not return a playable AAC audio stream."
+            ])
+        }
+        // Requesting the URL before its preroll deadline can permanently invalidate it.
+        try await stream.waitUntilAvailable()
+        try Task.checkCancellation()
+        return AVURLAsset(url: stream.url)
     }
 
     private func setRemoteQueue(_ tracks: [PlaybackTrack], startIndex: Int, source: String, gain: Double, userAgent: String) {
@@ -245,49 +310,49 @@ final class Playback {
             return
         }
         guard tracks.indices.contains(startIndex) else { return }
-        player.pause()
-        player.removeAllItems()
-        statusObserver = nil
-        deactivateAudioSession()
-        self.tracks = tracks
-        isRemoteQueue = true
-        remoteSources = [
-            tracks[startIndex].id: RemoteSource(url: url, gain: clampedGain(gain), userAgent: userAgent)
-        ]
-        requestedSourceIds = []
-        retriedExpiredIds = []
-        index = nil
-        activeItem = nil
-        upcomingItem = nil
-        position = 0
-        duration = 0
-        playing = false
-        error = nil
-        start(startIndex)
+        replaceQueue(tracks, startIndex: startIndex, source: remoteSource(url, gain: gain, userAgent: userAgent))
     }
 
     private func requestSourceIfNeeded(for track: PlaybackTrack) {
-        guard !requestedSourceIds.contains(track.id) else { return }
-        requestedSourceIds.insert(track.id)
-        onNeedSource?(track)
+        guard !failedPreloads.contains(track.id) else { return }
+        guard requestedSourceIds.insert(track.id).inserted else { return }
+        guard isYouTubeQueue else {
+            onNeedSource?(track)
+            return
+        }
+        nativeSourceTasks[track.id] = Task { [weak self] in
+            do {
+                let asset = try await Playback.youTubeAsset(for: track)
+                guard !Task.isCancelled, let self else { return }
+                self.nativeSourceTasks.removeValue(forKey: track.id)
+                self.resolveSource(track.id, source: RemoteSource(asset: asset, gain: 1))
+            } catch {
+                guard !Task.isCancelled, let self else { return }
+                self.nativeSourceTasks.removeValue(forKey: track.id)
+                self.failSource(track.id, message: error.localizedDescription)
+            }
+        }
     }
 
     private func resolveSource(_ trackId: String, source: String, gain: Double, userAgent: String) {
-        requestedSourceIds.remove(trackId)
         guard let url = validatedURL(source) else {
             failSource(trackId, message: "The track does not have a valid audio link.")
             return
         }
-        let resolved = RemoteSource(url: url, gain: clampedGain(gain), userAgent: userAgent)
-        remoteSources[trackId] = resolved
+        resolveSource(trackId, source: remoteSource(url, gain: gain, userAgent: userAgent))
+    }
+
+    private func resolveSource(_ trackId: String, source: RemoteSource) {
+        guard requestedSourceIds.remove(trackId) != nil else { return }
+        remoteSources[trackId] = source
 
         if let index, tracks.indices.contains(index), tracks[index].id == trackId, activeItem == nil {
-            start(index)
+            if wantsPlayback { start(index) }
             return
         }
         if let index, tracks.indices.contains(index + 1), tracks[index + 1].id == trackId,
            upcomingItem == nil, let current = player.currentItem {
-            let next = makeRemoteItem(resolved)
+            let next = AVPlayerItem(asset: source.asset)
             if player.canInsert(next, after: current) {
                 upcomingItem = next
                 player.insert(next, after: current)
@@ -296,28 +361,24 @@ final class Playback {
         }
     }
 
-    private func makeRemoteItem(_ remote: RemoteSource) -> AVPlayerItem {
-        if remote.userAgent.isEmpty {
-            return AVPlayerItem(url: remote.url)
-        }
-        let asset = AVURLAsset(
-            url: remote.url,
-            options: ["AVURLAssetHTTPHeaderFieldsKey": ["User-Agent": remote.userAgent]]
-        )
-        return AVPlayerItem(asset: asset)
+    private func remoteSource(_ url: URL, gain: Double, userAgent: String) -> RemoteSource {
+        let options = userAgent.isEmpty ? nil : [AVURLAssetHTTPUserAgentKey: userAgent]
+        return RemoteSource(asset: AVURLAsset(url: url, options: options), gain: clampedGain(gain))
     }
 
     private func failSource(_ trackId: String, message: String) {
-        requestedSourceIds.remove(trackId)
+        guard requestedSourceIds.remove(trackId) != nil else { return }
         if let index, tracks.indices.contains(index), tracks[index].id == trackId, activeItem == nil {
             fail(message)
+        } else {
+            failedPreloads.insert(trackId)
         }
     }
 
     private func item(at index: Int) -> AVPlayerItem? {
         if isRemoteQueue {
             guard let remote = remoteSources[tracks[index].id] else { return nil }
-            return makeRemoteItem(remote)
+            return AVPlayerItem(asset: remote.asset)
         }
         guard let url = Bundle.main.url(
             forResource: tracks[index].id, withExtension: "m4a", subdirectory: "Media"
@@ -335,7 +396,13 @@ final class Playback {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
+    private func interrupt() {
+        selectionRevision += 1
+        pause()
+    }
+
     private func pause() {
+        wantsPlayback = false
         playing = false
         player.pause()
         deactivateAudioSession()
@@ -344,6 +411,9 @@ final class Playback {
 
     private func start(_ index: Int) {
         guard tracks.indices.contains(index) else { return }
+        wantsPlayback = true
+        heardSeconds = 0
+        listenReported = false
         player.pause()
         player.removeAllItems()
         statusObserver = nil
@@ -357,6 +427,7 @@ final class Playback {
 
         if isRemoteQueue {
             guard let remote = remoteSources[tracks[index].id] else {
+                failedPreloads.remove(tracks[index].id)
                 requestSourceIfNeeded(for: tracks[index])
                 publish()
                 return
@@ -383,14 +454,16 @@ final class Playback {
     }
 
     private func toggle() {
+        selectionRevision += 1
         currentItemChanged()
-        if playing {
+        if wantsPlayback {
             pause()
         } else if player.currentItem == nil || error != nil {
             start(index ?? 0)
         } else {
             do {
                 try activateAudioSession()
+                wantsPlayback = true
                 playing = true
                 player.play()
                 publish()
@@ -401,6 +474,7 @@ final class Playback {
     }
 
     private func next() {
+        selectionRevision += 1
         currentItemChanged()
         let nextIndex = (index ?? -1) + 1
         guard tracks.indices.contains(nextIndex) else { return }
@@ -413,6 +487,7 @@ final class Playback {
     }
 
     private func previous() {
+        selectionRevision += 1
         currentItemChanged()
         guard let index, tracks.indices.contains(index) else { return }
         if position > 3 || index == 0 {
@@ -451,6 +526,8 @@ final class Playback {
             activeItem = current
             upcomingItem = nil
             position = 0
+            heardSeconds = 0
+            listenReported = false
             duration = tracks[nextIndex].duration
             if isRemoteQueue, let remote = remoteSources[tracks[nextIndex].id] {
                 player.volume = remote.gain
@@ -465,6 +542,7 @@ final class Playback {
             upcomingItem = nil
             if playing { deactivateAudioSession() }
             playing = false
+            wantsPlayback = false
             if error == nil { position = max(position, duration) }
         }
         publish()
@@ -476,7 +554,7 @@ final class Playback {
                 guard let self, let current = self.player.currentItem, current.status == .failed else { return }
                 if self.isRemoteQueue, let index = self.index, self.tracks.indices.contains(index) {
                     let track = self.tracks[index]
-                    if !self.retriedExpiredIds.contains(track.id) {
+                    if self.wantsPlayback, !self.retriedExpiredIds.contains(track.id) {
                         self.retriedExpiredIds.insert(track.id)
                         self.remoteSources.removeValue(forKey: track.id)
                         self.start(index)
@@ -493,11 +571,17 @@ final class Playback {
         guard playing, let index, let current = player.currentItem else { return }
         let seconds = player.currentTime().seconds
         guard seconds.isFinite else { return }
+        let elapsed = seconds - position
+        if elapsed > 0, elapsed <= 2 { heardSeconds += elapsed }
         position = seconds
 
         let measuredDuration = current.duration.seconds
         let durationUpdated = measuredDuration.isFinite && measuredDuration > 0 && abs(measuredDuration - duration) > 0.5
         if measuredDuration.isFinite, measuredDuration > 0 { duration = measuredDuration }
+        if isRemoteQueue, !listenReported, heardSeconds >= 30 {
+            listenReported = true
+            onListen?(tracks[index])
+        }
         let nextIndex = index + 1
         if measuredDuration.isFinite, measuredDuration > 0, measuredDuration - seconds <= Self.preloadSeconds,
            upcomingItem == nil, tracks.indices.contains(nextIndex) {
@@ -511,7 +595,7 @@ final class Playback {
         if durationUpdated {
             updateNowPlaying()
         }
-        onChange?(snapshot())
+        onProgress?(PlaybackProgress(position: position, duration: duration, prepared: upcomingItem != nil))
     }
 
     private func ended() {

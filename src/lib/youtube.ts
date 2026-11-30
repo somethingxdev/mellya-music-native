@@ -15,39 +15,6 @@ const WEB_HEADERS = {
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
 };
 
-const PLAYER_CLIENTS = [
-  {
-    headerId: "5",
-    userAgent: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
-    client: {
-      clientName: "IOS",
-      clientVersion: "20.10.4",
-      deviceMake: "Apple",
-      deviceModel: "iPhone16,2",
-      osName: "iPhone",
-      osVersion: "18.3.2.22D82",
-      hl: "en",
-      gl: "US",
-    },
-  },
-  {
-    headerId: "28",
-    userAgent:
-      "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
-    client: {
-      clientName: "ANDROID_VR",
-      clientVersion: "1.62.27",
-      deviceMake: "Oculus",
-      deviceModel: "Quest 3",
-      androidSdkVersion: 32,
-      osName: "Android",
-      osVersion: "12L",
-      hl: "en",
-      gl: "US",
-    },
-  },
-] as const;
-
 const SONGS_SEARCH_PARAMS = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D";
 
 type JsonObject = Record<string, unknown>;
@@ -94,7 +61,7 @@ function normalizeThumbnailUrl(url: string): string {
   return normalized;
 }
 
-export function isVideoClipThumbnail(url?: string | null): boolean {
+function isVideoClipThumbnail(url?: string | null): boolean {
   if (!url) return false;
   try {
     const { hostname } = new URL(url);
@@ -166,12 +133,10 @@ function parseResponsiveTrack(renderer: unknown): Track | undefined {
       )?.musicPlayButtonRenderer,
     )?.playNavigationEndpoint,
   );
-  const firstColumnRuns = runsOf(
-    asRecord(asArray(r.flexColumns)[0])?.musicResponsiveListItemFlexColumnRenderer
-      ? asRecord(asRecord(asArray(r.flexColumns)[0])?.musicResponsiveListItemFlexColumnRenderer)
-          ?.text
-      : undefined,
+  const flexCols = asArray(r.flexColumns).map((col) =>
+    asRecord(asRecord(col)?.musicResponsiveListItemFlexColumnRenderer)?.text,
   );
+  const firstColumnRuns = runsOf(flexCols[0]);
   const titleWatch = firstColumnRuns[0]?.navigationEndpoint;
   const watchEndpoint =
     asRecord(asRecord(titleWatch)?.watchEndpoint) ??
@@ -187,9 +152,6 @@ function parseResponsiveTrack(renderer: unknown): Track | undefined {
   const title = firstColumnRuns.map((run) => run.text ?? "").join("").trim();
   if (!title) return undefined;
 
-  const flexCols = asArray(r.flexColumns).map((col) =>
-    asRecord(asRecord(col)?.musicResponsiveListItemFlexColumnRenderer)?.text,
-  );
   const secondaryRuns = runsOf(flexCols[1]);
   const secondaryParts = secondaryRuns
     .map((run) => (run.text ?? "").trim())
@@ -465,110 +427,16 @@ async function ytPost(
   return json;
 }
 
-const resolvedAlbumTracks = new Map<string, { id: string; thumbnail: string } | null>();
-
-function cleanSongTitle(title: string): string {
-  return title
-    .replace(/\s*[\[(](?:official\s*(?:music\s*)?video|official\s*audio|lyric\s*video|lyrics|hd|4k|visualizer)[\])]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
-export async function ytResolveAlbumTrack(track: Track, signal: AbortSignal): Promise<Track> {
-  if (track.thumbnail && !isVideoClipThumbnail(track.thumbnail)) return track;
-  const cached = resolvedAlbumTracks.get(track.id);
-  if (cached !== undefined) {
-    return cached ? { ...track, id: cached.id, thumbnail: cached.thumbnail } : track;
-  }
-
-  const cleanTitle = cleanSongTitle(track.title);
-  if (!cleanTitle) return track;
-  const query = track.artist ? `${cleanTitle} ${track.artist}` : cleanTitle;
-
-  try {
-    const data = await ytPost("search", { query, params: SONGS_SEARCH_PARAMS }, signal);
-    const tabbed = asRecord(asRecord(data.contents)?.tabbedSearchResultsRenderer);
-    const tab = asRecord(asRecord(asArray(tabbed?.tabs)[0])?.tabRenderer);
-    const sectionList = asRecord(asRecord(tab?.content)?.sectionListRenderer);
-    const candidates = parseSections(sectionList)
-      .flatMap((shelf) => shelf.tracks)
-      .filter((candidate) => candidate.thumbnail && !isVideoClipThumbnail(candidate.thumbnail));
-
-    const trackArtist = track.artist?.toLowerCase().trim();
-    const match =
-      candidates.find((candidate) => {
-        const candTitle = cleanSongTitle(candidate.title);
-        const titleMatches = candTitle === cleanTitle || candTitle.includes(cleanTitle) || cleanTitle.includes(candTitle);
-        if (!titleMatches) return false;
-        if (!trackArtist || !candidate.artist) return true;
-        const candArtist = candidate.artist.toLowerCase();
-        return candArtist.includes(trackArtist) || trackArtist.includes(candArtist);
-      }) ??
-      candidates.find((candidate) => {
-        const candTitle = cleanSongTitle(candidate.title);
-        return candTitle === cleanTitle || candTitle.includes(cleanTitle) || cleanTitle.includes(candTitle);
-      });
-
-    if (match?.thumbnail) {
-      const resolved = { id: match.id, thumbnail: match.thumbnail };
-      resolvedAlbumTracks.set(track.id, resolved);
-      return { ...track, id: resolved.id, thumbnail: resolved.thumbnail };
-    }
-    resolvedAlbumTracks.set(track.id, null);
-  } catch {
-    // Keep original track if search resolution fails.
-  }
-  return track;
-}
-
-async function enrichTracksWithAlbumArt(tracks: Track[], signal: AbortSignal): Promise<Track[]> {
-  const result = [...tracks];
-  const indices = result
-    .map((track, index) => (!track.thumbnail || isVideoClipThumbnail(track.thumbnail) ? index : -1))
-    .filter((index) => index >= 0)
-    .slice(0, 12);
-  if (!indices.length) return result;
-
-  const limit = 4;
-  let cursor = 0;
-  const worker = async () => {
-    while (cursor < indices.length && !signal.aborted) {
-      const idx = indices[cursor++];
-      result[idx] = await ytResolveAlbumTrack(result[idx], signal);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, indices.length) }, worker));
-  return result;
-}
-
-async function enrichShelvesWithAlbumArt(shelves: Shelf[], signal: AbortSignal): Promise<Shelf[]> {
-  return Promise.all(
-    shelves.map(async (shelf) => ({
-      ...shelf,
-      tracks: await enrichTracksWithAlbumArt(shelf.tracks, signal),
-    })),
-  );
-}
-
-export async function ytSearchTracks(query: string, signal: AbortSignal): Promise<Track[]> {
-  const data = await ytPost(
-    "search",
-    { query, params: SONGS_SEARCH_PARAMS },
-    signal,
-  );
+function searchResults(data: JsonObject) {
   const tabbed = asRecord(asRecord(data.contents)?.tabbedSearchResultsRenderer);
   const tab = asRecord(asRecord(asArray(tabbed?.tabs)[0])?.tabRenderer);
   const sectionList = asRecord(asRecord(tab?.content)?.sectionListRenderer);
-  const shelves = parseSections(sectionList);
-  const tracks = shelves.flatMap((shelf) => shelf.tracks);
-  if (tracks.length) return uniqueById(tracks).slice(0, 50);
+  return uniqueById(parseSections(sectionList).flatMap((shelf) => shelf.tracks)).slice(0, 50);
+}
 
-  const fallback = await ytPost("search", { query }, signal);
-  const fbTabbed = asRecord(asRecord(fallback.contents)?.tabbedSearchResultsRenderer);
-  const fbTab = asRecord(asRecord(asArray(fbTabbed?.tabs)[0])?.tabRenderer);
-  const fbSectionList = asRecord(asRecord(fbTab?.content)?.sectionListRenderer);
-  return uniqueById(parseSections(fbSectionList).flatMap((shelf) => shelf.tracks)).slice(0, 50);
+export async function ytSearchTracks(query: string, signal: AbortSignal): Promise<Track[]> {
+  const songs = searchResults(await ytPost("search", { query, params: SONGS_SEARCH_PARAMS }, signal));
+  return songs.length ? songs : searchResults(await ytPost("search", { query }, signal));
 }
 
 export async function ytGetExplore(signal: AbortSignal): Promise<ExplorePage> {
@@ -586,7 +454,7 @@ export async function ytGetExplore(signal: AbortSignal): Promise<ExplorePage> {
       ? parseSections(sectionListFrom(genresResult.value))
       : null;
 
-  const rawCharts =
+  const charts =
     exploreResult.status === "fulfilled"
       ? parseSections(sectionListFrom(exploreResult.value))
           .filter(
@@ -597,8 +465,6 @@ export async function ytGetExplore(signal: AbortSignal): Promise<ExplorePage> {
           )
           .sort((a, b) => Number(b.tracks.length > 0) - Number(a.tracks.length > 0))
       : null;
-
-  const charts = rawCharts ? await enrichShelvesWithAlbumArt(rawCharts, signal) : null;
 
   return { genres, charts };
 }
@@ -640,10 +506,9 @@ export async function ytGetFeedPage(page: number, signal: AbortSignal): Promise<
   }
 
   const sectionList = sectionListFrom(data);
-  const rawSections = parseSections(sectionList).filter(
+  const sections = parseSections(sectionList).filter(
     (section) => section.title !== "Quick picks" && section.title !== "New music videos",
   );
-  const sections = await enrichShelvesWithAlbumArt(rawSections, signal);
   const nextToken = continuationFrom(sectionList);
   const nextPage = nextToken && page < 10 ? page + 1 : null;
   if (nextPage && nextToken) {
@@ -732,7 +597,7 @@ export async function ytGetCatalogPage(
                   : (albumThumbnail ?? track.thumbnail ?? null),
             })),
           }))
-        : await enrichShelvesWithAlbumArt(sections, signal);
+        : sections;
 
     return {
       title: textOf(headerNode?.title) || item.title,
@@ -746,92 +611,6 @@ export async function ytGetCatalogPage(
     title: item.title,
     subtitle: item.subtitle,
     thumbnail: item.thumbnail,
-    sections: await enrichShelvesWithAlbumArt(parseSections(sectionListFrom(data)), signal),
+    sections: parseSections(sectionListFrom(data)),
   };
-}
-
-export async function ytGetStream(
-  videoId: string,
-  signal: AbortSignal,
-): Promise<{ url: string; gain: number; userAgent: string }> {
-  if (!/^[\w-]{11}$/.test(videoId)) {
-    throw new Error("This track cannot be streamed directly.");
-  }
-
-  let lastReason = "Could not load audio stream from YouTube Music.";
-
-  for (const cfg of PLAYER_CLIENTS) {
-    const response = await fetch(`${INNERTUBE_BASE}/player?prettyPrint=false`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": cfg.userAgent,
-        "X-YouTube-Client-Name": cfg.headerId,
-        "X-YouTube-Client-Version": cfg.client.clientVersion,
-      },
-      body: JSON.stringify({
-        context: { client: cfg.client },
-        videoId,
-        contentCheckOk: true,
-        racyCheckOk: true,
-      }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
-    });
-
-    if (!response.ok) {
-      lastReason = `YouTube Music returned HTTP ${response.status}.`;
-      continue;
-    }
-
-    const data = (await response.json().catch(() => null)) as JsonObject | null;
-    if (!data) continue;
-
-    const status = asRecord(data.playabilityStatus);
-    if (status?.status !== "OK") {
-      if (typeof status?.reason === "string" && status.reason) {
-        lastReason = status.reason;
-      }
-      continue;
-    }
-
-    const streaming = asRecord(data.streamingData);
-    const formats = [
-      ...asArray(streaming?.adaptiveFormats),
-      ...asArray(streaming?.formats),
-    ]
-      .map(asRecord)
-      .filter((entry): entry is JsonObject => Boolean(entry));
-
-    const directMp4Audio = formats
-      .filter(
-        (format) =>
-          typeof format.url === "string" &&
-          typeof format.mimeType === "string" &&
-          format.mimeType.startsWith("audio/mp4"),
-      )
-      .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0));
-
-    const chosen =
-      directMp4Audio.find((format) => format.itag === 140) ?? directMp4Audio[0];
-
-    if (typeof chosen?.url === "string" && chosen.url) {
-      const loudnessDb =
-        typeof chosen.loudnessDb === "number"
-          ? chosen.loudnessDb
-          : typeof asRecord(asRecord(data.playerConfig)?.audioConfig)?.loudnessDb === "number"
-            ? Number(asRecord(asRecord(data.playerConfig)?.audioConfig)?.loudnessDb)
-            : 0;
-      const gain =
-        loudnessDb > 0
-          ? Math.min(1, Math.max(0.1, Math.pow(10, -loudnessDb / 20)))
-          : 1;
-      return {
-        url: chosen.url,
-        gain,
-        userAgent: cfg.userAgent,
-      };
-    }
-  }
-
-  throw new Error(lastReason);
 }

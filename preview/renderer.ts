@@ -252,6 +252,12 @@ function applyFrameAndStyle(el: HTMLElement, node: MirrorNode, fontScale: number
     if (frameAlign.includes("top")) {
       if (el.classList.contains("sw-vstack")) el.style.justifyContent = "flex-start";
     }
+    if (frameAlign.toLowerCase().includes("trailing") && el.classList.contains("sw-hstack")) {
+      el.style.justifyContent = "flex-end";
+    }
+    if (frameAlign.startsWith("top") && el.classList.contains("sw-hstack")) {
+      el.style.alignItems = "flex-start";
+    }
   }
 
   if (node.name === "txt") {
@@ -277,6 +283,13 @@ function applyFrameAndStyle(el: HTMLElement, node: MirrorNode, fontScale: number
 
     const color = resolveColor(attrs.get("color"));
     if (color) el.style.color = color;
+
+    const alignment = attrs.get("alignment");
+    if (alignment === "center") el.style.textAlign = "center";
+    if (frameAlign === "bottomLeading") {
+      el.style.alignSelf = "end";
+      el.style.height = "auto";
+    }
 
     const lines = attrs.get("lines");
     if (typeof lines === "number" && lines > 0) {
@@ -356,6 +369,37 @@ function renderSFSymbol(name: string, sizePx: number, color?: string): SVGSVGEle
   };
 
   switch (name) {
+    case "heart":
+    case "heart.fill":
+      path("M12 20.5 4 12.8C-1 7.4 5.7 0.8 12 7c6.3-6.2 13 .4 8 5.8Z", name === "heart.fill" ? "currentColor" : "none");
+      break;
+    case "clock":
+      path("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-15v6l4 2");
+      break;
+    case "house":
+      path("M2.8 11.4 12 3.6l9.2 7.8M5.5 9.2v10.2h5v-5.6h3v5.6h5V9.2");
+      break;
+    case "moon.stars":
+      path("M17.9 16.8A8.1 8.1 0 0 1 7.2 6.1 8.1 8.1 0 1 0 17.9 16.8ZM17 4v5m-2.5-2.5h5M21 11v3m-1.5-1.5h3");
+      break;
+    case "car.side":
+      path("M2 16v-4l2-1 2-4h9l3 4h2l2 2v3h-3m-4 0H9m-4 0H2");
+      path("M7 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z");
+      break;
+    case "bolt":
+      path("M13.5 2.8 5 14h6l-.5 7.2L19 10h-6l.5-7.2Z");
+      break;
+    case "sun.max":
+      path("M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-15v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4");
+      break;
+    case "headphones":
+      path("M3 13v-1a9 9 0 0 1 18 0v1M3 13h4v7H5a2 2 0 0 1-2-2v-5Zm18 0h-4v7h2a2 2 0 0 0 2-2v-5Z");
+      break;
+    case "gamecontroller":
+      path("M7.5 7h9c2 0 3.5 1.3 4 3.2l1.3 5a2.7 2.7 0 0 1-4.5 2.6l-2.3-2.2H9l-2.3 2.2a2.7 2.7 0 0 1-4.5-2.6l1.3-5A4.1 4.1 0 0 1 7.5 7ZM7.5 9.5v5M5 12h5");
+      circle(15.5, 12, 1);
+      circle(18.5, 10.5, 1);
+      break;
     case "safari":
       path("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z");
       path("m15.6 8.4-2.1 4.9-4.9 2.1 2.1-4.9 4.9-2.1Z", "currentColor", "none");
@@ -422,6 +466,14 @@ function renderSFSymbol(name: string, sizePx: number, color?: string): SVGSVGEle
       path("M12.4 11.4 4.4 6.9C3.7 6.5 2.9 7 2.9 7.8v8.4c0 .8.8 1.3 1.5.9l8-4.5c.6-.35.6-.85 0-1.2Z", "currentColor", "currentColor", 0.9);
       path("M21.2 11.4 13.2 6.9c-.7-.4-1.5.1-1.5.9v8.4c0 .8.8 1.3 1.5.9l8-4.5c.6-.35.6-.85 0-1.2Z", "currentColor", "currentColor", 0.9);
       break;
+    case "backward.end.fill":
+      path("M18.5 5.2 8.8 12l9.7 6.8Z", "currentColor", "currentColor", 1.6);
+      rect(4.1, 4.5, 2.9, 15, 0.8);
+      break;
+    case "forward.end.fill":
+      path("M5.5 5.2 15.2 12l-9.7 6.8Z", "currentColor", "currentColor", 1.6);
+      rect(17, 4.5, 2.9, 15, 0.8);
+      break;
     case "text.line.first.and.arrowtriangle.forward":
       path("M4.2 5.4 8.6 7.8 4.2 10.2V5.4Z", "currentColor", "currentColor", 1.1);
       path("M11.6 7.8h8.2M4.2 12.4h15.6M4.2 17h15.6", "none", "currentColor", 2);
@@ -470,6 +522,8 @@ export class PreviewRenderer {
   private appearedIds = new Set<number>();
   private observer: IntersectionObserver;
   private fontScale = 1;
+  private draggingSlider = false;
+  private afterDrag?: () => void;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -492,6 +546,11 @@ export class PreviewRenderer {
   }
 
   render(root: MirrorNode | null, fontScale: number) {
+    // Replacing a range input during a drag loses the pointer and its final change.
+    if (this.draggingSlider) {
+      this.afterDrag = () => this.render(root, fontScale);
+      return;
+    }
     this.fontScale = fontScale;
 
     // Preserve active input focus and cursor before replacing DOM.
@@ -655,6 +714,7 @@ export class PreviewRenderer {
   private renderTabView(node: MirrorNode): HTMLElement {
     const root = document.createElement("div");
     root.className = "sw-tabview";
+    applyFrameAndStyle(root, node, this.fontScale);
 
     const tabs = findElements(node, "tab");
     const selection = node.attributes.get("selection");
@@ -730,6 +790,8 @@ export class PreviewRenderer {
     if (!hidden) {
       const navbar = document.createElement("div");
       navbar.className = "sw-navbar";
+      const background = resolveColor(node.attributes.get("navbarbackground"));
+      if (background) navbar.style.backgroundColor = background;
 
       const row = document.createElement("div");
       row.className = "sw-navbar-row";
@@ -961,6 +1023,7 @@ export class PreviewRenderer {
     const el = document.createElement("div");
     el.className = "sw-zstack";
     applyFrameAndStyle(el, node, this.fontScale);
+    if (node.attributes.get("alignment") === "leading") el.style.justifyItems = "start";
     this.attachAppearIfNeeded(el, node);
     this.renderChildren(el, node);
     return el;
@@ -1053,10 +1116,23 @@ export class PreviewRenderer {
     const input = document.createElement("input");
     input.type = "range";
     input.className = "sw-slider";
+    input.dataset.inputId = String(node.id);
+    input.addEventListener("pointerdown", (event) => {
+      this.draggingSlider = true;
+      input.setPointerCapture(event.pointerId);
+    });
+    input.addEventListener("lostpointercapture", () => {
+      this.draggingSlider = false;
+      const render = this.afterDrag;
+      this.afterDrag = undefined;
+      if (render) requestAnimationFrame(render);
+    });
     input.min = String(node.attributes.get("min") ?? 0);
     input.max = String(node.attributes.get("max") ?? 100);
     input.step = "0.25";
     input.value = String(node.attributes.get("value") ?? 0);
+    const label = node.attributes.get("a11ylabel");
+    if (typeof label === "string" && label) input.setAttribute("aria-label", label);
     input.addEventListener("input", () => {
       const val = Number(input.value);
       node.attributes.set("value", val);
@@ -1130,7 +1206,9 @@ export class PreviewRenderer {
       const dir =
         linear.start === "leading" && linear.end === "trailing"
           ? "to right"
-          : linear.start === "topLeading"
+           : linear.start === "topTrailing"
+             ? "to bottom left"
+             : linear.start === "topLeading"
             ? "to bottom right"
             : "to bottom";
       rect.style.background = `linear-gradient(${dir}, ${stops})`;

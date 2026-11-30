@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		10997582A7EBF61FE57AAE21 /* YouTubeAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE22 /* YouTubeAudio.swift */; };
 		10997582A7EBF61FE57AAE1F /* YouTubeKit-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE20 /* YouTubeKit-LICENSE.txt */; };
 		10997582A7EBF61FE57AAE1C /* YouTubeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 10997582A7EBF61FE57AAE1D /* YouTubeKit */; };
 		10997582A7EBF61FE57AAE11 /* Playback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE12 /* Playback.swift */; };
@@ -19,6 +20,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		10997582A7EBF61FE57AAE22 /* YouTubeAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeAudio.swift; sourceTree = "<group>"; };
 		10997582A7EBF61FE57AAE20 /* YouTubeKit-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "YouTubeKit-LICENSE.txt"; sourceTree = "<group>"; };
 		10997582A7EBF61FE57AAE12 /* Playback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playback.swift; sourceTree = "<group>"; };
 		10997582A7EBF61FE57AAE14 /* Media */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Media; sourceTree = "<group>"; };
@@ -67,6 +69,7 @@
 				7B49E702E6F7C4ED1691BA0E /* Info.plist */,
 				2E4E947EB15E09F57E5B2366 /* MainApp.swift */,
 				10997582A7EBF61FE57AAE12 /* Playback.swift */,
+				10997582A7EBF61FE57AAE22 /* YouTubeAudio.swift */,
 				10997582A7EBF61FE57AAE20 /* YouTubeKit-LICENSE.txt */,
 				10997582A7EBF61FE57AAE14 /* Media */,
 				10997582A7EBF61FE57AAE16 /* Fonts */,
@@ -200,6 +203,7 @@
 			files = (
 				ED558F7BA7A8D6C58F4D0CF6 /* MainApp.swift in Sources */,
 				10997582A7EBF61FE57AAE11 /* Playback.swift in Sources */,
+				10997582A7EBF61FE57AAE21 /* YouTubeAudio.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

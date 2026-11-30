@@ -9,13 +9,11 @@ Browse moods and genres, charts, new releases, and YouTube Music shelves, search
 tracks, or replay music from Liked and History. Now Playing holds playback controls
 and the queue. `AVQueuePlayer` handles lock-screen controls and background audio.
 
-YouTube audio is resolved on the device by
-[alexeichhorn/YouTubeKit](https://github.com/alexeichhorn/YouTubeKit), pinned to
-`7e06ef7aa5bf3498491dd2318cb3b2fb829d87d8` (MIT). The native queue selects
-audio-only M4A, waits until the stream is available before opening it, and resolves
-upcoming tracks in Swift. Extraction uses the local method. This path currently
-plays at unity gain; it does not apply the previous resolver's loudness adjustment.
-Browser preview supports the bundled tones; YouTubeKit needs the native app.
+The native queue opens a YouTube Music visitor session on the device, requests
+the selected video ID, and plays its audio-only AAC URL with the same user agent.
+When the player response needs signature extraction or a preroll wait, Swift
+falls back to local [YouTubeKit](https://github.com/alexeichhorn/YouTubeKit)
+extraction. Upcoming tracks use the same path. Browser preview supports the bundled tones.
 
 ## Development
 
@@ -69,10 +67,11 @@ When updating the renderer, update both dependencies together.
 
 ## Playback smoke check on iPhone
 
-For YouTubeKit, search for a song and play it through to the end, seek near the
+For YouTube Music, search for a song and play it through to the end, seek near the
 end, then check Next/Previous and automatic queue advance while locked. Quickly
 select a different song while one is loading to check cancellation. Include
-`kJQP7kiw5Fk`, which returned HTTP 403 on a tail request with the old resolver.
+“Someone Like You” by Adele (`XqoanTj5pNY`) and `kJQP7kiw5Fk`, which returned
+HTTP 403 on tail requests with the old iOS client.
 The initial load can include a short wait imposed by YouTube's stream availability.
 Run `npm test` for catalog-to-native routing checks; the CI iOS job builds the Swift integration.
 

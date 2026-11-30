@@ -45,6 +45,8 @@ jobs:
           VITE_MELLYA_CATALOG_URL: ${{ vars.VITE_MELLYA_CATALOG_URL }}
         run: |
           xcodebuild -version
+          swiftc ios/MellyaMusic/YouTubeAudio.swift tests/YouTubeAudioCheck.swift -o "$RUNNER_TEMP/check-audio"
+          "$RUNNER_TEMP/check-audio"
           xcodebuild build \
             -project ios/MellyaMusic.xcodeproj \
             -scheme MellyaMusic \

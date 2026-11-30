@@ -287,8 +287,19 @@ final class Playback {
     }
 
     private static func youTubeAsset(for track: PlaybackTrack) async throws -> AVAsset {
+        if let url = try await YouTubeAudio.url(for: track.id) {
+            return AVURLAsset(url: url, options: [AVURLAssetHTTPUserAgentKey: YouTubeAudio.userAgent])
+        }
         try Task.checkCancellation()
-        let streams = try await YouTube(videoID: track.id, methods: [.local]).streams
+        let streams: [YouTubeKit.Stream]
+        do {
+            streams = try await YouTube(videoID: track.id, methods: [.local]).streams
+        } catch let error as YouTubeKitError {
+            try Task.checkCancellation()
+            throw NSError(domain: "Mellya.YouTube", code: 2, userInfo: [
+                NSLocalizedDescriptionKey: error.errorDescription ?? "Could not load audio for “\(track.title)” from YouTube Music. Try again or choose another track."
+            ])
+        }
         guard let stream = streams
             .filter({ $0.includesAudioTrack && !$0.includesVideoTrack && $0.fileExtension == .m4a && $0.isNativelyPlayable })
             .max(by: { ($0.bitrate ?? 0) < ($1.bitrate ?? 0) }),

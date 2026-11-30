@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "serve": "vite --host",
+    "catalog": "node --env-file-if-exists=.env.local server/catalog.mjs",
     "build": "vite build",
     "check": "swiftui-svelte sync && svelte-check",
     "lint": "eslint .",
@@ -26,6 +27,7 @@
     "vite": "^8.4.0"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.119.0"
+    "@supabase/supabase-js": "2.119.0",
+    "@tanstack/svelte-query": "^6.4.7"
   }
 }

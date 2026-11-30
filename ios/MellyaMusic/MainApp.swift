@@ -13,6 +13,9 @@ struct MainApp: App {
         playback.onChange = { [weak runtime] state in
             runtime?.emit("changed", from: "playback", state)
         }
+        playback.onNeedSource = { [weak runtime] track in
+            runtime?.emit("needSource", from: "playback", track)
+        }
         self.runtime = runtime
         runtime.start()
     }

@@ -41,6 +41,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_MELLYA_CATALOG_URL: ${{ vars.VITE_MELLYA_CATALOG_URL }}
         run: |
           xcodebuild -version
           xcodebuild build \

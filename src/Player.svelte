@@ -1,13 +1,24 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { nativeModule, type NativeTypes } from "swiftui-svelte/native";
+  import Cover from "./catalog/Cover.svelte";
 
   const playback = nativeModule("playback");
   let playbackState = $state.raw<NativeTypes.PlaybackState>();
   let problem = $state("");
+  let scrubbing = $state(false);
+  let scrubValue = $state(0);
   const current = $derived(playbackState?.tracks[playbackState.index ?? -1]);
   const canAdvance = $derived(
     !!playbackState && (playbackState.index ?? -1) + 1 < playbackState.tracks.length,
+  );
+  const canGoBack = $derived(
+    !!playbackState && (playbackState.index ?? -1) >= 0 && playbackState.tracks.length > 0,
+  );
+  const displayPosition = $derived(
+    scrubbing
+      ? scrubValue
+      : Math.min(playbackState?.position ?? 0, playbackState?.duration || Number.MAX_SAFE_INTEGER),
   );
 
   onMount(() => {
@@ -41,7 +52,7 @@
   }
 
   function time(seconds: number) {
-    const whole = Math.floor(seconds);
+    const whole = Math.max(0, Math.floor(seconds));
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
   }
 </script>
@@ -50,10 +61,36 @@
   <screen title="Player">
     <list>
       <sectionview header="Now playing">
+        {#if current}
+          <hstack maxwidth="infinity" padding={{ vertical: 8 }}>
+            <spacer />
+            <Cover src={current.thumbnail} size={200} radius={14} />
+            <spacer />
+          </hstack>
+        {/if}
         <txt font="title2" weight="semibold">{current?.title ?? "Choose a track"}</txt>
+        {#if current?.artist}<txt color="secondary">{current.artist}</txt>{/if}
         {#if current && playbackState}
-          <progressview value={playbackState.position} max={current.duration} />
-          <txt color="secondary">{time(playbackState.position)} / {time(current.duration)}</txt>
+          {#if playbackState.duration > 0}
+            <slider
+              min={0}
+              max={playbackState.duration}
+              value={displayPosition}
+              oninput={(value) => {
+                scrubbing = true;
+                scrubValue = value;
+              }}
+              onchange={(value) => {
+                scrubbing = false;
+                void run(() => playback.seek(value));
+              }}
+            />
+            <hstack>
+              <txt font="caption" color="secondary">{time(displayPosition)}</txt>
+              <spacer />
+              <txt font="caption" color="secondary">{time(playbackState.duration)}</txt>
+            </hstack>
+          {/if}
           {#if playbackState.prepared}
             <txt font="caption" color="secondary">Next track queued in the player</txt>
           {/if}
@@ -61,19 +98,25 @@
         {#if problem || playbackState?.error}
           <txt color="red">{problem || playbackState?.error}</txt>
         {/if}
-        <btn
-          disabled={!playbackState?.tracks.length}
-          onclick={() => run(() => playback.toggle())}
-        >{playbackState?.playing ? "Pause" : "Play"}</btn>
-        <btn disabled={!canAdvance} onclick={() => run(() => playback.next())}>Next</btn>
+        <hstack spacing={12} maxwidth="infinity" padding={{ vertical: 4 }}>
+          <btn disabled={!canGoBack} onclick={() => run(() => playback.previous())}>Previous</btn>
+          <spacer />
+          <btn
+            variant="prominent"
+            disabled={!playbackState?.tracks.length}
+            onclick={() => run(() => playback.toggle())}
+          >{playbackState?.playing ? "Pause" : "Play"}</btn>
+          <spacer />
+          <btn disabled={!canAdvance} onclick={() => run(() => playback.next())}>Next</btn>
+        </hstack>
       </sectionview>
-      <sectionview header="Demo queue">
-        {#each playbackState?.tracks ?? [] as track, index (track.id)}
+      <sectionview header="Queue">
+        {#each playbackState?.tracks ?? [] as track, index (`${index}:${track.id}`)}
           <btn onclick={() => run(() => playback.play(index))}>
             <hstack>
-              <txt>{track.title}</txt>
+              <txt weight={index === playbackState?.index ? "semibold" : "regular"}>{track.title}</txt>
               <spacer />
-              <txt color="secondary">{time(track.duration)}</txt>
+              {#if track.duration > 0}<txt color="secondary">{time(track.duration)}</txt>{/if}
             </hstack>
           </btn>
         {/each}

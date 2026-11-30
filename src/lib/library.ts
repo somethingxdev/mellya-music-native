@@ -22,17 +22,20 @@ export function connectLibrary() {
   });
 }
 
-export type LikedTrack = { track_id: string; title: string; artist: string };
+export type LibraryTrack = {
+  track_id: string; title: string; artist: string; duration: number; thumbnail: string | null;
+};
 
 export async function recentLikes(api: SupabaseClient, signal: AbortSignal) {
   const { data, error } = await api
     .from("likes")
-    .select("track_id, title, artist")
+    .select("track_id, title, artist, duration, thumbnail")
+    .not("track_id", "like", "up:%")
     .order("created_at", { ascending: false })
     .order("track_id")
     .limit(50)
     .abortSignal(signal)
-    .overrideTypes<LikedTrack[], { merge: false }>();
+    .overrideTypes<LibraryTrack[], { merge: false }>();
   if (error) throw new Error(error.message);
   return data;
 }

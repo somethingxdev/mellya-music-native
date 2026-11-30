@@ -17,5 +17,5 @@ export default ts.config(
       },
     },
   },
-  ...swiftuiSvelte,
+  ...swiftuiSvelte.map((config) => ({ ...config, files: ["src/**/*"] })),
 );

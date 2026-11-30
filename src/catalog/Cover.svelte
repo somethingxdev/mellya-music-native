@@ -15,7 +15,7 @@
   </zstack>
 {/snippet}
 
-<zstack width={size} height={size} {radius} clipped a11yhidden>
+<zstack width={size} height={size} {radius} border={{ color: catalogColors().border, width: 1 }} clipped a11yhidden>
   {#if src}
     <asyncimage {src} width={size} height={size} fit="fill" clipped>
       <placeholder>{@render emptyCover()}</placeholder>

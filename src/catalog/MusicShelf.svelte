@@ -2,7 +2,7 @@
   import { env } from "swiftui-svelte/env";
   import type { CatalogItem, Shelf, Track } from "../lib/catalog";
   import Cover from "./Cover.svelte";
-  import { catalogColors, displayFont, mediumFont, textFont } from "./style";
+  import { catalogColors, cossRadius, displayFont, mediumFont, textFont } from "./style";
 
   let { shelf, onopen, onplay, currentId, openingId, playing = false, limit = 9 }: {
     shelf: Shelf;
@@ -27,8 +27,10 @@
       <txt font="title2" fontname={displayFont} size={24} tracking={-0.6} a11ytraits="header"
         maxwidth="infinity" framealignment="leading">{shelf.title}</txt>
       {#if shelf.tracks.length > limit}
-        <btn variant="plain" minheight={44} onclick={() => (expanded = !expanded)}>
-          <txt font="subheadline" fontname={mediumFont} size={14} color={colors.caption}>
+        <btn variant="plain" minheight={36} onclick={() => (expanded = !expanded)}>
+          <txt font="subheadline" fontname={mediumFont} size={13} color={colors.foreground}
+            padding={{ horizontal: 10, vertical: 6 }} background={colors.muted}
+            radius={cossRadius.md} border={{ color: colors.border, width: 1 }}>
             {expanded ? "Show less" : `${shelf.tracks.length - limit} more`}
           </txt>
         </btn>
@@ -41,8 +43,8 @@
         {#each shelf.items as item (item.id)}
           {@const artist = item.kind === "artist"}
           <btn variant="plain" onclick={() => onopen(item)}>
-            <vstack alignment={artist ? "center" : "leading"} spacing={10} width={size} pressed={{ opacity: 0.78 }}>
-              <Cover src={item.thumbnail} {size} radius={artist ? size / 2 : 8}
+            <vstack alignment={artist ? "center" : "leading"} spacing={10} width={size} pressed={{ opacity: 0.72 }}>
+              <Cover src={item.thumbnail} {size} radius={artist ? size / 2 : cossRadius.xl}
                 symbol={artist ? "person.crop.circle" : "music.note"} />
               <vstack alignment={artist ? "center" : "leading"} spacing={2}>
                 <txt font="subheadline" fontname={mediumFont} size={14} lines={1}>{item.title}</txt>
@@ -64,8 +66,10 @@
         {@const current = track.id === currentId}
         <btn variant="plain" onclick={() => onplay?.(track, shelf.tracks)}
           a11ylabel={`${current && playing ? "Pause" : "Play"} ${track.title}${track.artist ? `, ${track.artist}` : ""}`}>
-          <hstack spacing={12} padding={{ horizontal: 8, vertical: 6 }} radius={8} maxwidth="infinity"
-            framealignment="leading" pressed={{ background: colors.pressed }}>
+          <hstack spacing={12} padding={{ horizontal: 10, vertical: 8 }} radius={cossRadius.lg} maxwidth="infinity"
+            framealignment="leading" background={current ? colors.muted : "clear"}
+            border={current ? { color: colors.border, width: 1 } : undefined}
+            pressed={{ background: colors.pressed, opacity: 0.72 }}>
             <Cover src={track.thumbnail} size={48} radius={6} />
             <vstack alignment="leading" spacing={2} maxwidth="infinity" framealignment="leading">
               <txt font="subheadline" fontname={mediumFont} size={14} lines={2}>{track.title}</txt>

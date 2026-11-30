@@ -2,7 +2,7 @@
   import type { Color } from "swiftui-svelte/elements";
   import { env } from "swiftui-svelte/env";
   import { genreArtwork, type CatalogItem, type Shelf } from "../lib/catalog";
-  import { catalogColors, displayFont } from "./style";
+  import { catalogColors, cossRadius, displayFont } from "./style";
 
   let { shelf, onopen }: { shelf: Shelf; onopen: (item: CatalogItem) => void } = $props();
   const width = $derived(Math.min(150, Math.max(122, (env.viewportWidth - 44) / 2)));
@@ -19,8 +19,8 @@
           ? `${genre.color}${env.colorScheme === "dark" ? "80" : "8c"}` as Color
           : "clear"}
         <btn variant="plain" onclick={() => onopen(genre)} a11ylabel={genre.title}>
-          <zstack width={width} height={height} background={catalogColors().muted} radius={14} clipped
-            pressed={{ opacity: 0.8 }}>
+          <zstack width={width} height={height} background={catalogColors().muted} radius={cossRadius.card}
+            border={{ color: catalogColors().border, width: 1 }} clipped pressed={{ opacity: 0.72 }}>
             <rectangle fill={{ radial: [wash, "clear"], center: "bottom", endRadius: width }}
               width={width} height={height} a11yhidden />
             <vstack alignment="leading" spacing={2} padding={12} maxwidth="infinity" maxheight="infinity">

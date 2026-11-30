@@ -3,7 +3,7 @@
   import { env } from "swiftui-svelte/env";
   import { nativeModule, type NativeTypes } from "swiftui-svelte/native";
   import Cover from "./catalog/Cover.svelte";
-  import { catalogColors, displayFont, mediumFont, textFont } from "./catalog/style";
+  import { catalogColors, cossRadius, displayFont, mediumFont, textFont } from "./catalog/style";
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -95,26 +95,32 @@
 
   <vstack spacing={0} maxwidth="infinity" maxheight="infinity">
     <hstack spacing={12} padding={{ horizontal: 20, top: 18, bottom: 8 }} maxwidth="infinity">
-      <btn variant="plain" width={44} height={44} onclick={onclose} a11ylabel="Close player">
-        <sfsymbol name="chevron.down" size={18} weight="semibold" color="secondary" a11yhidden />
+      <btn variant="plain" width={40} height={40} background={colors.muted}
+        radius={cossRadius.lg} border={{ color: colors.border, width: 1 }}
+        pressed={{ opacity: 0.72 }} onclick={onclose} a11ylabel="Close player">
+        <sfsymbol name="chevron.down" size={16} weight="semibold" color={colors.caption} a11yhidden />
       </btn>
       <spacer />
-      <txt fontname={mediumFont} size={14} color="secondary">
+      <txt fontname={mediumFont} size={14} color={colors.caption}>
         {showQueue ? "Up Next" : "Now Playing"}
       </txt>
       <spacer />
       <btn
         variant="plain"
-        width={44}
-        height={44}
+        width={40}
+        height={40}
+        background={showQueue ? colors.primary : colors.muted}
+        radius={cossRadius.lg}
+        border={{ color: colors.border, width: 1 }}
+        pressed={{ opacity: 0.72 }}
         onclick={() => (showQueue = !showQueue)}
         a11ylabel={showQueue ? "Show player" : "Show queue"}
       >
         <sfsymbol
           name={showQueue ? "music.note" : "list.bullet"}
-          size={18}
+          size={16}
           weight="semibold"
-          color={showQueue ? "primary" : "secondary"}
+          color={showQueue ? colors.primaryForeground : colors.caption}
           a11yhidden
         />
       </btn>
@@ -136,8 +142,10 @@
               <hstack
                 spacing={12}
                 padding={{ horizontal: 12, vertical: 8 }}
-                radius={12}
+                radius={cossRadius.xl}
                 background={active ? colors.card : "clear"}
+                border={active ? { color: colors.border, width: 1 } : undefined}
+                pressed={{ opacity: 0.72 }}
                 maxwidth="infinity"
                 framealignment="leading"
               >

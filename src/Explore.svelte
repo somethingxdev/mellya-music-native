@@ -18,7 +18,7 @@
   import GenreAlbums from "./catalog/GenreAlbums.svelte";
   import GenreShelf from "./catalog/GenreShelf.svelte";
   import MusicShelf from "./catalog/MusicShelf.svelte";
-  import { catalogColors, displayFont, mediumFont, textFont } from "./catalog/style";
+  import { catalogColors, cossRadius, displayFont, mediumFont, textFont } from "./catalog/style";
 
   let { api, onplayer }: { api: SupabaseClient | null; onplayer: () => void } = $props();
   const explore = createQuery(() => ({
@@ -170,7 +170,8 @@
 
 {#snippet playbackBar(track: Track)}
   <hstack spacing={8} padding={{ horizontal: 12, vertical: 8 }} background={colors.card}
-    radius={14} shadow={{ color: "#00000026", radius: 8, y: 4 }} maxwidth="infinity">
+    radius={cossRadius.card} border={{ color: colors.border, width: 1 }}
+    shadow={{ color: "#00000018", radius: 10, y: 4 }} maxwidth="infinity">
     <btn variant="plain" onclick={openPlayer} a11ylabel={`Open player, ${track.title}`} maxwidth="infinity">
       <hstack spacing={12} maxwidth="infinity" minheight={44}>
         <Cover src={track.thumbnail} size={40} radius={8} />
@@ -216,8 +217,10 @@
           <hstack alignment="center" spacing={12} maxwidth="infinity">
             <txt font="largeTitle" fontname={displayFont} size={36} tracking={-0.9} a11ytraits="header"
               maxwidth="infinity" framealignment="leading">Explore</txt>
-            <btn variant="plain" width={44} height={44} onclick={() => (searchOpen = true)} a11ylabel="Search music">
-              <sfsymbol name="magnifyingglass" font="title2" a11yhidden />
+            <btn variant="plain" width={40} height={40} background={colors.card}
+              radius={cossRadius.lg} border={{ color: colors.border, width: 1 }}
+              pressed={{ opacity: 0.72 }} onclick={() => (searchOpen = true)} a11ylabel="Search music">
+              <sfsymbol name="magnifyingglass" size={17} color={colors.foreground} a11yhidden />
             </btn>
           </hstack>
           {#each explore.data?.genres ?? [] as shelf (shelf.id)}
@@ -238,8 +241,12 @@
                 <GenreAlbums {api} {genre} onopen={open} />
               {/each}
               {#if genreCount < genres.length}
-                <btn variant="bordered" bordershape={8} minheight={44} maxwidth="infinity"
-                  onclick={() => (genreCount += 6)}>More genres</btn>
+                <btn variant="plain" minheight={40} maxwidth="infinity" background={colors.card}
+                  radius={cossRadius.lg} border={{ color: colors.border, width: 1 }}
+                  pressed={{ opacity: 0.72 }} onclick={() => (genreCount += 6)}>
+                  <txt fontname={mediumFont} size={14} color={colors.foreground} maxwidth="infinity"
+                    padding={{ vertical: 10 }}>More genres</txt>
+                </btn>
               {/if}
             </lazyvstack>
           {/if}
@@ -256,9 +263,13 @@
           {:else if feed.hasNextPage}
             <vstack spacing={8} maxwidth="infinity">
               {#if feed.isFetchNextPageError}<txt color="red">{feed.error?.message}</txt>{/if}
-              <btn variant="bordered" bordershape={8} minheight={44} disabled={feed.isFetching}
-                onclick={() => feed.fetchNextPage()}>
-                {feed.isFetchingNextPage ? "Loading more…" : feed.isFetchNextPageError ? "Try again" : "Show more"}
+              <btn variant="plain" minheight={40} maxwidth="infinity" background={colors.card}
+                radius={cossRadius.lg} border={{ color: colors.border, width: 1 }}
+                pressed={{ opacity: 0.72 }} disabled={feed.isFetching} onclick={() => feed.fetchNextPage()}>
+                <txt fontname={mediumFont} size={14} color={colors.foreground} maxwidth="infinity"
+                  padding={{ vertical: 10 }}>
+                  {feed.isFetchingNextPage ? "Loading more…" : feed.isFetchNextPageError ? "Try again" : "Show more"}
+                </txt>
               </btn>
             </vstack>
           {/if}

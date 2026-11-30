@@ -5,7 +5,7 @@
   import { catalogPageQuery } from "../lib/queries";
   import MusicShelf from "./MusicShelf.svelte";
 
-  let { api, genre, onopen }: { api: SupabaseClient; genre: CatalogItem; onopen: (item: CatalogItem) => void } = $props();
+  let { api, genre, onopen }: { api: SupabaseClient | null; genre: CatalogItem; onopen: (item: CatalogItem) => void } = $props();
   let visible = $state(false);
   const category = createQuery(() => ({ ...catalogPageQuery(api, genre), enabled: visible }));
   const albums = $derived([...new Map(

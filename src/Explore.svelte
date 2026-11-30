@@ -20,7 +20,7 @@
   import MusicShelf from "./catalog/MusicShelf.svelte";
   import { catalogColors, displayFont, mediumFont, textFont } from "./catalog/style";
 
-  let { api, onplayer }: { api: SupabaseClient; onplayer: () => void } = $props();
+  let { api, onplayer }: { api: SupabaseClient | null; onplayer: () => void } = $props();
   const explore = createQuery(() => ({
     queryKey: ["explore"],
     queryFn: ({ signal }) => getExplore(api, signal),
@@ -81,7 +81,13 @@
   }
 
   function open(item: CatalogItem) {
+    searchOpen = false;
     path = [...path, item];
+  }
+
+  function openPlayer() {
+    searchOpen = false;
+    onplayer();
   }
 
   async function refreshExplore() {
@@ -142,7 +148,7 @@
 {#snippet playbackBar(track: Track)}
   <hstack spacing={8} padding={{ horizontal: 12, vertical: 8 }} background={colors.card}
     radius={14} shadow={{ color: "#00000026", radius: 8, y: 4 }} maxwidth="infinity">
-    <btn variant="plain" onclick={onplayer} a11ylabel={`Open player, ${track.title}`} maxwidth="infinity">
+    <btn variant="plain" onclick={openPlayer} a11ylabel={`Open player, ${track.title}`} maxwidth="infinity">
       <hstack spacing={12} maxwidth="infinity" minheight={44}>
         <Cover src={track.thumbnail} size={40} radius={8} />
         <vstack alignment="leading" spacing={2} maxwidth="infinity" framealignment="leading">

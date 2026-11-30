@@ -3,11 +3,13 @@
 A separate iOS client for Mellya. Svelte drives native SwiftUI views through
 [swiftui-svelte](https://github.com/firatciftci/swiftui-svelte); there is no WebView.
 
-Explore opens on launch and loads the YouTube Music catalog after the saved session
-is restored. Browse moods and genres, charts, new releases, and YouTube Music
-shelves, or play a track from Library search and recent likes. `AVQueuePlayer`
-takes over once a stream is ready. The Player tab also has two bundled AAC tones
-for testing its queue and background playback without a network connection.
+Explore opens on launch and loads the YouTube Music catalog directly from the
+device via InnerTube (`src/lib/youtube.ts`), with no backend server required.
+Browse moods and genres, charts, new releases, and YouTube Music shelves, search
+tracks, or play from Library search and recent likes. `AVQueuePlayer` handles
+queue playback, lock-screen controls (`MediaPlayer`), and background audio. The
+Player tab also has two bundled AAC tones for testing queue and background
+playback offline.
 
 ## Development
 
@@ -42,9 +44,10 @@ and select the file. AltStore signs it with your Apple account during installati
 
 To enable the Library tab against an existing Supabase project in the artifact,
 set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` under
-**Settings → Secrets and variables → Actions → Variables**. The demo playback
-works without those variables. Set `VITE_MELLYA_CATALOG_URL` there to enable
-catalog search and streaming.
+**Settings → Secrets and variables → Actions → Variables**. Explore, search, and
+YouTube Music playback work without any variables. Optionally set
+`VITE_MELLYA_CATALOG_URL` only if you want to route catalog traffic through
+`server/catalog.mjs` instead of connecting directly from the app.
 
 ## Framework version
 

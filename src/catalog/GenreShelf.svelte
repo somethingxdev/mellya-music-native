@@ -27,9 +27,11 @@
               <txt font="headline" fontname={displayFont} size={18} lines={2}
                 maxwidth="infinity" framealignment="leading">{genre.title}</txt>
               <spacer minlength={0} />
-              <asyncimage src={genreArtwork(genre.title)} fit="fit" width={width - 24} height={width - 24} a11yhidden>
-                <placeholder><spacer /></placeholder>
-              </asyncimage>
+              {#if genreArtwork(genre.title)}
+                <asyncimage src={genreArtwork(genre.title)} fit="fit" width={width - 24} height={width - 24} a11yhidden>
+                  <placeholder><spacer /></placeholder>
+                </asyncimage>
+              {/if}
             </vstack>
           </zstack>
         </btn>

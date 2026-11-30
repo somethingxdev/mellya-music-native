@@ -25,6 +25,7 @@ final class Playback {
     private struct RemoteSource {
         let url: URL
         let gain: Float
+        let userAgent: String
     }
 
     private static let demo = [
@@ -112,13 +113,13 @@ final class Playback {
             Function("snapshot") { () -> PlaybackState in self.snapshot() }
             Function("play") { (index: Int) -> Void in self.start(index) }
             Function("playRemote") { (track: PlaybackTrack, source: String, gain: Double) -> Void in
-                self.setRemoteQueue([track], startIndex: 0, source: source, gain: gain)
+                self.setRemoteQueue([track], startIndex: 0, source: source, gain: gain, userAgent: "")
             }
-            Function("setQueue") { (tracks: [PlaybackTrack], startIndex: Int, source: String, gain: Double) -> Void in
-                self.setRemoteQueue(tracks, startIndex: startIndex, source: source, gain: gain)
+            Function("setQueue") { (tracks: [PlaybackTrack], startIndex: Int, source: String, gain: Double, userAgent: String) -> Void in
+                self.setRemoteQueue(tracks, startIndex: startIndex, source: source, gain: gain, userAgent: userAgent)
             }
-            Function("resolveSource") { (trackId: String, source: String, gain: Double) -> Void in
-                self.resolveSource(trackId, source: source, gain: gain)
+            Function("resolveSource") { (trackId: String, source: String, gain: Double, userAgent: String) -> Void in
+                self.resolveSource(trackId, source: source, gain: gain, userAgent: userAgent)
             }
             Function("failSource") { (trackId: String, message: String) -> Void in
                 self.failSource(trackId, message: message)
@@ -237,7 +238,7 @@ final class Playback {
         publish()
     }
 
-    private func setRemoteQueue(_ tracks: [PlaybackTrack], startIndex: Int, source: String, gain: Double) {
+    private func setRemoteQueue(_ tracks: [PlaybackTrack], startIndex: Int, source: String, gain: Double, userAgent: String) {
         guard let url = validatedURL(source) else {
             error = "The track does not have a valid audio link."
             publish()
@@ -250,7 +251,9 @@ final class Playback {
         deactivateAudioSession()
         self.tracks = tracks
         isRemoteQueue = true
-        remoteSources = [tracks[startIndex].id: RemoteSource(url: url, gain: clampedGain(gain))]
+        remoteSources = [
+            tracks[startIndex].id: RemoteSource(url: url, gain: clampedGain(gain), userAgent: userAgent)
+        ]
         requestedSourceIds = []
         retriedExpiredIds = []
         index = nil
@@ -269,13 +272,13 @@ final class Playback {
         onNeedSource?(track)
     }
 
-    private func resolveSource(_ trackId: String, source: String, gain: Double) {
+    private func resolveSource(_ trackId: String, source: String, gain: Double, userAgent: String) {
         requestedSourceIds.remove(trackId)
         guard let url = validatedURL(source) else {
             failSource(trackId, message: "The track does not have a valid audio link.")
             return
         }
-        let resolved = RemoteSource(url: url, gain: clampedGain(gain))
+        let resolved = RemoteSource(url: url, gain: clampedGain(gain), userAgent: userAgent)
         remoteSources[trackId] = resolved
 
         if let index, tracks.indices.contains(index), tracks[index].id == trackId, activeItem == nil {
@@ -284,13 +287,24 @@ final class Playback {
         }
         if let index, tracks.indices.contains(index + 1), tracks[index + 1].id == trackId,
            upcomingItem == nil, let current = player.currentItem {
-            let next = AVPlayerItem(url: resolved.url)
+            let next = makeRemoteItem(resolved)
             if player.canInsert(next, after: current) {
                 upcomingItem = next
                 player.insert(next, after: current)
                 publish()
             }
         }
+    }
+
+    private func makeRemoteItem(_ remote: RemoteSource) -> AVPlayerItem {
+        if remote.userAgent.isEmpty {
+            return AVPlayerItem(url: remote.url)
+        }
+        let asset = AVURLAsset(
+            url: remote.url,
+            options: ["AVURLAssetHTTPHeaderFieldsKey": ["User-Agent": remote.userAgent]]
+        )
+        return AVPlayerItem(asset: asset)
     }
 
     private func failSource(_ trackId: String, message: String) {
@@ -303,7 +317,7 @@ final class Playback {
     private func item(at index: Int) -> AVPlayerItem? {
         if isRemoteQueue {
             guard let remote = remoteSources[tracks[index].id] else { return nil }
-            return AVPlayerItem(url: remote.url)
+            return makeRemoteItem(remote)
         }
         guard let url = Bundle.main.url(
             forResource: tracks[index].id, withExtension: "m4a", subdirectory: "Media"

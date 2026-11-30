@@ -9,7 +9,7 @@
   import { catalogColors, displayFont, textFont } from "./style";
 
   let { api, item, onopen, onplay, currentId, openingId, playing }: {
-    api: SupabaseClient;
+    api: SupabaseClient | null;
     item: CatalogItem;
     onopen: (item: CatalogItem) => void;
     onplay: (track: Track, queue: Track[]) => void;

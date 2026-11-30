@@ -1,11 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { nativeModule, type NativeTypes } from "swiftui-svelte/native";
+import {
+  ytGetCatalogPage,
+  ytGetExplore,
+  ytGetFeedPage,
+  ytGetStream,
+  ytSearchTracks,
+} from "./youtube";
 
 const catalogUrl = import.meta.env.VITE_MELLYA_CATALOG_URL;
-export const catalogConfigured = Boolean(catalogUrl);
+export const customCatalogServer = Boolean(catalogUrl);
+export const catalogConfigured = true;
 
 export type Track = NativeTypes.PlaybackTrack;
-type Stream = { url: string; gain: number };
+type Stream = { url: string; gain: number; userAgent?: string };
 
 export type CatalogItem = {
   kind: "album" | "playlist" | "artist" | "category";
@@ -27,10 +35,11 @@ async function fetchWithToken(url: string, accessToken: string, signal: AbortSig
   });
 }
 
-async function catalogRequest<T>(api: SupabaseClient, path: string, signal: AbortSignal) {
+async function catalogRequest<T>(api: SupabaseClient | null, path: string, signal: AbortSignal) {
   if (!catalogUrl) throw new Error("The music catalog is not configured in this build.");
   const url = new URL(path, catalogUrl);
   if (url.protocol !== "https:") throw new Error("The music catalog needs an HTTPS URL.");
+  if (!api) throw new Error("Sign in to use the music catalog.");
 
   const { data, error } = await api.auth.getSession();
   if (error) throw error;
@@ -51,20 +60,28 @@ async function catalogRequest<T>(api: SupabaseClient, path: string, signal: Abor
   return body as T;
 }
 
-export function searchTracks(api: SupabaseClient, query: string, signal: AbortSignal) {
+export function searchTracks(api: SupabaseClient | null, query: string, signal: AbortSignal) {
+  if (!catalogUrl) return ytSearchTracks(query, signal);
   return catalogRequest<Track[]>(api, `/catalog/search?q=${encodeURIComponent(query)}`, signal);
 }
 
-export function getExplore(api: SupabaseClient, signal: AbortSignal) {
+export function getExplore(api: SupabaseClient | null, signal: AbortSignal) {
+  if (!catalogUrl) return ytGetExplore(signal);
   return catalogRequest<ExplorePage>(api, "/catalog/explore", signal);
 }
 
-export function getFeedPage(api: SupabaseClient, page: number, signal: AbortSignal) {
+export function getFeedPage(api: SupabaseClient | null, page: number, signal: AbortSignal) {
+  if (!catalogUrl) return ytGetFeedPage(page, signal);
   return catalogRequest<FeedPage>(api, `/catalog/feed/${page}`, signal);
 }
 
-export function getCatalogPage(api: SupabaseClient, item: CatalogItem, signal: AbortSignal) {
-  return catalogRequest<CatalogPage>(api, `/catalog/pages/${item.kind}/${encodeURIComponent(item.id)}`, signal);
+export function getCatalogPage(api: SupabaseClient | null, item: CatalogItem, signal: AbortSignal) {
+  if (!catalogUrl) return ytGetCatalogPage(item, signal);
+  return catalogRequest<CatalogPage>(
+    api,
+    `/catalog/pages/${item.kind}/${encodeURIComponent(item.id)}`,
+    signal,
+  );
 }
 
 export function genreArtwork(title: string) {
@@ -73,7 +90,8 @@ export function genreArtwork(title: string) {
   return new URL(`/art/genres/${file}.webp`, catalogUrl).href;
 }
 
-async function streamFor(api: SupabaseClient, track: Track, signal: AbortSignal) {
+async function streamFor(api: SupabaseClient | null, track: Track, signal: AbortSignal): Promise<Stream> {
+  if (!catalogUrl) return ytGetStream(track.id, signal);
   const params = new URLSearchParams({
     title: track.title,
     artist: track.artist ?? "",
@@ -84,11 +102,12 @@ async function streamFor(api: SupabaseClient, track: Track, signal: AbortSignal)
   return {
     url: new URL(stream.url, catalogUrl).href,
     gain: stream.gain,
+    userAgent: "",
   };
 }
 
 export async function playCatalogTrack(
-  api: SupabaseClient,
+  api: SupabaseClient | null,
   track: Track,
   signal: AbortSignal,
   queue?: Track[],
@@ -102,10 +121,10 @@ export async function playCatalogTrack(
   const startIndex = index >= 0 ? index : 0;
 
   const playback = nativeModule("playback");
-  await playback.setQueue(tracks, startIndex, stream.url, stream.gain);
+  await playback.setQueue(tracks, startIndex, stream.url, stream.gain, stream.userAgent ?? "");
 }
 
-export function connectPlaybackBridge(api: SupabaseClient) {
+export function connectPlaybackBridge(api: SupabaseClient | null) {
   const playback = nativeModule("playback");
   const pending = new Map<string, AbortController>();
 
@@ -118,7 +137,7 @@ export function connectPlaybackBridge(api: SupabaseClient) {
       async (stream) => {
         if (controller.signal.aborted) return;
         pending.delete(track.id);
-        await playback.resolveSource(track.id, stream.url, stream.gain);
+        await playback.resolveSource(track.id, stream.url, stream.gain, stream.userAgent ?? "");
       },
       async (error: unknown) => {
         if (controller.signal.aborted) return;

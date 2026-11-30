@@ -16,7 +16,7 @@ export const queryClient = new QueryClient({
   },
 });
 
-export function catalogPageQuery(api: SupabaseClient, item: CatalogItem) {
+export function catalogPageQuery(api: SupabaseClient | null, item: CatalogItem) {
   return queryOptions({
     queryKey: ["catalogPage", item.kind, item.id],
     queryFn: ({ signal }) => getCatalogPage(api, item, signal),

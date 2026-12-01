@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { nativeModule, type NativeTypes } from "@sveltenative/swiftui/native";
+import { forDirectPlayback, knownOriginal } from "./originals";
 import {
   searchArtist as ytSearchArtist,
   ytGetCatalogPage,
@@ -113,7 +114,7 @@ async function streamFor(api: SupabaseClient | null, track: Track, signal: Abort
 }
 
 export function canPlayTrack(track: Track) {
-  return /^[\w-]{11}$/.test(track.id) || (customCatalogServer && /^original:\d+$/.test(track.id));
+  return /^[\w-]{11}$/.test(track.id) || knownOriginal(track.id) || (customCatalogServer && /^original:\d+$/.test(track.id));
 }
 
 export async function playCatalogTrack(
@@ -131,7 +132,7 @@ export async function playCatalogTrack(
 
   const playback = nativeModule("playback");
   if (!catalogUrl) {
-    await playback.playYouTube(tracks, startIndex, signal);
+    await playback.playYouTube(tracks.map(forDirectPlayback), startIndex, signal);
     return;
   }
   const stream = await streamFor(api, track, signal);

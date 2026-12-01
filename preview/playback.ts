@@ -1,6 +1,11 @@
 import type { NativeTypes } from "@sveltenative/swiftui/native";
 
 type Track = NativeTypes.PlaybackTrack;
+function originalSource(track?: Track) {
+  return track?.originalFile && /^\d+$/.test(track.originalFile)
+    ? { url: `https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/${track.originalFile}`, gain: 1 }
+    : undefined;
+}
 const demo: Track[] = [
   { id: "demo-first", title: "First tone", artist: null, thumbnail: null, duration: 24 },
   { id: "demo-second", title: "Second tone", artist: null, thumbnail: null, duration: 24 },
@@ -91,7 +96,7 @@ export class PreviewPlayback {
     this.stop();
     this.index = index;
     this.wantsPlayback = true;
-    const source = this.sources.get(track.id);
+    const source = this.sources.get(track.id) ?? (this.youTube ? originalSource(track) : undefined);
     if (this.remote && !source) {
       if (this.youTube) {
         this.error = "YouTube playback needs the iPhone app.";
@@ -183,8 +188,13 @@ export class PreviewPlayback {
       case "reset":
         this.replace(method === "reset" ? demo : []);
         return this.changed();
-      case "playYouTube":
-        throw new Error("YouTube playback needs the iPhone app. Use the demo tones in preview.");
+      case "playYouTube": {
+        const [tracks, index] = args as [Track[], number];
+        if (!originalSource(tracks[index])) throw new Error("YouTube playback needs the iPhone app. Use the demo tones in preview.");
+        this.replace(tracks, true);
+        this.youTube = true;
+        return this.start(index);
+      }
       case "setQueue": {
         const tracks = args[0] as Track[], index = Number(args[1]);
         if (!tracks[index]) throw new Error("Invalid queue index.");

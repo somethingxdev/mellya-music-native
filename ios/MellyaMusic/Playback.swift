@@ -8,6 +8,7 @@ struct PlaybackTrack: Codable {
     let artist: String?
     let duration: Double
     var thumbnail: String? = nil
+    var originalFile: String? = nil
 }
 
 struct PlaybackState: Codable {
@@ -247,20 +248,38 @@ final class Playback {
 
     private func playYouTube(_ tracks: [PlaybackTrack], startIndex: Int) async throws {
         guard tracks.indices.contains(startIndex),
-              tracks.allSatisfy({ $0.id.range(of: "^[A-Za-z0-9_-]{11}$", options: .regularExpression) != nil }) else {
+              tracks.allSatisfy({ track in
+                  track.id.range(of: "^[A-Za-z0-9_-]{11}$", options: .regularExpression) != nil ||
+                      (track.id.hasPrefix("original:") && Self.originalURL(for: track) != nil)
+              }) else {
             throw NSError(domain: "Mellya.YouTube", code: 1, userInfo: [
                 NSLocalizedDescriptionKey: "Invalid YouTube queue."
             ])
         }
         selectionRevision += 1
         let revision = selectionRevision
-        let asset = try await Self.youTubeAsset(for: tracks[startIndex])
+        let asset = try await Self.directAsset(for: tracks[startIndex])
         try Task.checkCancellation()
         guard selectionRevision == revision else { throw CancellationError() }
         replaceQueue(tracks, startIndex: startIndex, source: RemoteSource(asset: asset, gain: 1), youTube: true)
     }
 
-    private static func youTubeAsset(for track: PlaybackTrack) async throws -> AVAsset {
+    private static func originalURL(for track: PlaybackTrack) -> URL? {
+        guard let file = track.originalFile, file.range(of: "^[0-9]+$", options: .regularExpression) != nil else { return nil }
+        return URL(string: "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/\(file)")
+    }
+
+    private static func directAsset(for track: PlaybackTrack, preferOriginal: Bool = true) async throws -> AVAsset {
+        if preferOriginal, let url = originalURL(for: track) {
+            let original = AVURLAsset(url: url)
+            if (try? await original.load(.isPlayable)) == true { return original }
+        }
+        try Task.checkCancellation()
+        guard !track.id.hasPrefix("original:") else {
+            throw NSError(domain: "Mellya.Original", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "The original recording is unavailable."
+            ])
+        }
         if let url = try await YouTubeAudio.url(for: track.id) {
             return AVURLAsset(url: url, options: [AVURLAssetHTTPUserAgentKey: YouTubeAudio.userAgent,
                                                   AVURLAssetPreferPreciseDurationAndTimingKey: true])
@@ -306,9 +325,10 @@ final class Playback {
             onNeedSource?(track)
             return
         }
+        let preferOriginal = !retriedExpiredIds.contains(track.id) || track.id.hasPrefix("original:")
         nativeSourceTasks[track.id] = Task { [weak self] in
             do {
-                let asset = try await Playback.youTubeAsset(for: track)
+                let asset = try await Playback.directAsset(for: track, preferOriginal: preferOriginal)
                 guard !Task.isCancelled, let self else { return }
                 self.nativeSourceTasks.removeValue(forKey: track.id)
                 self.resolveSource(track.id, source: RemoteSource(asset: asset, gain: 1))
@@ -364,7 +384,7 @@ final class Playback {
         if isRemoteQueue {
             guard let remote = remoteSources[tracks[index].id] else { return nil }
             let item = AVPlayerItem(asset: remote.asset)
-            if isYouTubeQueue {
+            if isYouTubeQueue && (remote.asset as? AVURLAsset)?.url != Self.originalURL(for: tracks[index]) {
                 let url = (remote.asset as? AVURLAsset)?.url
                 let query = url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems }
                 let streamSeconds = query?.first(where: { $0.name == "dur" })?.value.flatMap { Double($0) }

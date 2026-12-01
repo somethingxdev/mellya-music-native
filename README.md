@@ -14,6 +14,13 @@ handle or swipe it down to return to the same catalog screen. The expanded playe
 holds playback controls, the AirPlay output picker and the queue.
 `AVQueuePlayer` handles lock-screen controls and background audio.
 
+Play automatically prefers a matching original recording from the bundled
+[FckCensorData](https://github.com/Hazzz895/FckCensorData) index, including for
+queued tracks. Likes and history keep the catalog ID. In direct mode a normal
+YouTube track falls back to YouTube if the original cannot be opened; an
+`original:`-only track has no such fallback. Refresh the metadata snapshot with
+`node scripts/import-originals.mjs ../music-client/src/lib/core/uncensored.json`.
+
 Artwork uses the same Nuke memory/disk cache in the catalog, player, and
 lock-screen metadata. **Show lyrics** in Now Playing looks up the current
 recording through LRCLIB when opened. Timed results follow playback; plain

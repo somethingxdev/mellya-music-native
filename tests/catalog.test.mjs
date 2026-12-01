@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadModule } from "./module.mjs";
+import originals from "../src/lib/originals.json" with { type: "json" };
 
 // Exercise the real catalog routing with the platform bridge replaced, without an iPhone.
 async function catalog(catalogUrl) {
@@ -12,6 +13,7 @@ async function catalog(catalogUrl) {
   const youtube = await loadModule("../src/lib/youtube.ts", {});
   const module = await loadModule("../src/lib/catalog.ts", {
     "./youtube": youtube,
+    "./originals": await loadModule("../src/lib/originals.ts", { "./originals.json": { default: originals } }),
     "@sveltenative/swiftui/native": { nativeModule: () => playback },
   }, { VITE_MELLYA_CATALOG_URL: catalogUrl });
   return { play: module.playCatalogTrack, searchArtist: module.searchArtist, calls };
@@ -34,6 +36,20 @@ test("a cancelled selection never starts a native queue", async () => {
   controller.abort();
   await play(null, tracks[0], controller.signal, tracks);
   assert.deepEqual(calls, []);
+});
+
+test("direct play and upcoming tracks prefer known originals without replacing catalog identities", async () => {
+  const { play, calls } = await catalog();
+  const cut = { ...tracks[0], artist: "ЩЕНКИ", title: "Gryaz", duration: 189 };
+  const missing = { ...cut, id: "original:149360077" };
+  const remix = { ...cut, id: tracks[1].id, title: "Грязь (Remix)" };
+  const masked = { ...cut, artist: "!nnoluvv", title: "Секси Брюнетка" };
+  await play(null, cut, new AbortController().signal, [cut, missing, remix, masked]);
+  const [, queue, index] = calls[0];
+  assert.equal(index, 0);
+  assert.deepEqual(queue.map(t => [t.id, t.originalFile]), [
+    [cut.id, "149665384"], [missing.id, "149665384"], [remix.id, undefined], [masked.id, "137804024"],
+  ]);
 });
 
 test("an unsupported like cannot block a playable track or change its identity", async () => {

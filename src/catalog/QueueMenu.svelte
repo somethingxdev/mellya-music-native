@@ -1,8 +1,9 @@
 <script lang="ts">
   import { canPlayTrack, customCatalogServer, type Track } from "../lib/catalog";
   import { player, playback } from "../lib/player.svelte";
+  import { forDirectPlayback } from "../lib/originals";
   let { track }: { track: Track } = $props();
-  function add(next: boolean) { return player.command(() => playback.enqueue(track, next, !customCatalogServer)); }
+  function add(next: boolean) { return player.command(() => playback.enqueue(customCatalogServer ? track : forDirectPlayback(track), next, !customCatalogServer)); }
 </script>
 
 {#if canPlayTrack(track)}

@@ -33,9 +33,9 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Fonts/WixMadeforDisplay-SemiBold.ttf</string>
-		<string>Fonts/WixMadeforText-Regular.ttf</string>
-		<string>Fonts/WixMadeforText-Medium.ttf</string>
+		<string>Fonts/MedeoSansDisplay-SemiBold.ttf</string>
+		<string>Fonts/MedeoSans-Regular.ttf</string>
+		<string>Fonts/MedeoSans-Medium.ttf</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

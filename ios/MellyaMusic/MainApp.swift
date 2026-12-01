@@ -96,6 +96,7 @@ struct MainApp: App {
     var body: some Scene {
         WindowGroup {
             SvelteView(runtime: runtime)
+                .font(.custom("MedeoSans-Regular", size: 17, relativeTo: .body))
                 .background {
                     VStack(spacing: 0) {
                         Color(uiColor: .systemBackground)

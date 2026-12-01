@@ -14,7 +14,7 @@
       <vstack padding={"top":28} spacing=0 width=335>
         <hstack maxwidth="infinity" padding={"bottom":14} spacing=8>
           <vstack alignment="leading" framealignment="leading" maxwidth="infinity" spacing=7>
-            <txt a11ytraits="header" color="white" font="title2" fontname="WixMadeforDisplay-SemiBold" lines=2>
+            <txt a11ytraits="header" color="white" font="title2" fontname="MedeoSansDisplay-SemiBold" lines=2>
               #text "Long title — Live at the Observatory (Extended edition)"
             <txt color="#bab9b7" font="subheadline" lines=2>
               #text "The Example Ensemble"

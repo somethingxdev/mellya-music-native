@@ -1,6 +1,6 @@
 import { env } from "@sveltenative/swiftui/env";
 
-export const displayFont = "WixMadeforDisplay-SemiBold";
+export const displayFont = "MedeoSansDisplay-SemiBold";
 
 export const coverRadius = 12;
 export const playerSurface = "#191919";

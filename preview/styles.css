@@ -1,20 +1,20 @@
 @font-face {
-  font-family: "WixMadeforDisplay-SemiBold";
-  src: url("/ios/MellyaMusic/Fonts/WixMadeforDisplay-SemiBold.ttf") format("truetype");
+  font-family: "MedeoSansDisplay-SemiBold";
+  src: url("/ios/MellyaMusic/Fonts/MedeoSansDisplay-SemiBold.ttf") format("truetype");
   font-weight: 600;
   font-style: normal;
 }
 
 @font-face {
-  font-family: "WixMadeforText-Regular";
-  src: url("/ios/MellyaMusic/Fonts/WixMadeforText-Regular.ttf") format("truetype");
+  font-family: "MedeoSans-Regular";
+  src: url("/ios/MellyaMusic/Fonts/MedeoSans-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
 }
 
 @font-face {
-  font-family: "WixMadeforText-Medium";
-  src: url("/ios/MellyaMusic/Fonts/WixMadeforText-Medium.ttf") format("truetype");
+  font-family: "MedeoSans-Medium";
+  src: url("/ios/MellyaMusic/Fonts/MedeoSans-Medium.ttf") format("truetype");
   font-weight: 500;
   font-style: normal;
 }
@@ -244,7 +244,7 @@ body {
   display: flex;
   flex-direction: column;
   padding-top: var(--top-inset);
-  font-family: "WixMadeforText-Regular", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "MedeoSans-Regular", -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -432,7 +432,7 @@ body {
 }
 
 .sw-navbar-large-title {
-  font-family: "WixMadeforDisplay-SemiBold", -apple-system, sans-serif;
+  font-family: "MedeoSansDisplay-SemiBold", -apple-system, sans-serif;
   font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.6px;

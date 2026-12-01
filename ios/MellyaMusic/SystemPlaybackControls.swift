@@ -1,4 +1,5 @@
 import MediaPlayer
+import Nuke
 import UIKit
 
 @MainActor
@@ -69,10 +70,8 @@ final class SystemPlaybackControls {
         artwork = nil
         guard let url else { return }
         artworkTask = Task { [weak self] in
-            guard let (data, response) = try? await URLSession.shared.data(from: url),
-                  let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-                  !Task.isCancelled, let self, self.artworkURL == url,
-                  let image = UIImage(data: data) else { return }
+            guard let image = try? await ImagePipeline.shared.image(for: url),
+                  !Task.isCancelled, let self, self.artworkURL == url else { return }
             self.artwork = MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
             MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyArtwork] = self.artwork
         }

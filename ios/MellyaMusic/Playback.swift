@@ -132,6 +132,9 @@ final class Playback {
             Event("needSource", of: PlaybackTrack.self)
             Event("listened", of: PlaybackTrack.self)
             Function("snapshot") { () -> PlaybackState in self.snapshot() }
+            Function("enqueue") { (track: PlaybackTrack, playNext: Bool, youTube: Bool) -> Void in
+                self.enqueue(track, playNext: playNext, youTube: youTube)
+            }
             Function("play") { (index: Int) -> Void in
                 self.selectionRevision += 1
                 self.start(index)
@@ -219,6 +222,27 @@ final class Playback {
         } else {
             publish()
         }
+    }
+
+    private func enqueue(_ track: PlaybackTrack, playNext: Bool, youTube: Bool) {
+        currentItemChanged()
+        if !isRemoteQueue {
+            for entry in tracks {
+                if let url = Bundle.main.url(forResource: entry.id, withExtension: "m4a", subdirectory: "Media") {
+                    remoteSources[entry.id] = RemoteSource(asset: AVURLAsset(url: url), gain: 1)
+                }
+            }
+            isRemoteQueue = true
+            isYouTubeQueue = youTube
+        }
+        let insertion = playNext ? (index ?? -1) + 1 : tracks.count
+        if playNext, let upcomingItem {
+            self.upcomingItem = nil
+            player.remove(upcomingItem)
+        }
+        tracks.insert(track, at: insertion)
+        if index == nil { index = 0; duration = tracks[0].duration }
+        publish()
     }
 
     private func playYouTube(_ tracks: [PlaybackTrack], startIndex: Int) async throws {
@@ -607,7 +631,7 @@ final class Playback {
         let measuredDuration = playbackDuration(of: current)
         let durationUpdated = measuredDuration.isFinite && measuredDuration > 0 && abs(measuredDuration - duration) > 0.5
         if measuredDuration.isFinite, measuredDuration > 0 { duration = measuredDuration }
-        if isRemoteQueue, !listenReported, heardSeconds >= 30 {
+        if isRemoteQueue, !tracks[index].id.hasPrefix("demo-"), !listenReported, heardSeconds >= 30 {
             listenReported = true
             onListen?(tracks[index])
         }

@@ -5,10 +5,12 @@
   import { canPlayTrack } from "./lib/catalog";
   import LikeButton from "./catalog/LikeButton.svelte";
   import Cover from "./catalog/Cover.svelte";
+  import Lyrics from "./Lyrics.svelte";
   import { displayFont } from "./catalog/style";
 
   let { api, userId }: { api: SupabaseClient | null; userId?: string } = $props();
   let showQueue = $state(false);
+  let showLyrics = $state(false);
   let scrubValue = $state<number>();
   const queue = $derived(player.state);
   const current = $derived(player.current);
@@ -108,6 +110,10 @@
           <airplaypicker width={44} height={44} a11ylabel="Choose audio output" />
           <txt font="caption" design="monospaced" color="#bab9b7" maxwidth="infinity" framealignment="trailing">−{time(duration - position)}</txt>
         </hstack>
+        {#if current?.artist && !current.id.startsWith("demo-")}
+          <btn variant="plain" minheight={44} onclick={() => showLyrics = !showLyrics}>{showLyrics ? "Hide lyrics" : "Show lyrics"}</btn>
+          {#if showLyrics}{#key current.id}<Lyrics />{/key}{/if}
+        {/if}
       </vstack>
     </vstack>
   {/if}

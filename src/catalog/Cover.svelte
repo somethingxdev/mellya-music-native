@@ -19,12 +19,8 @@
 {/snippet}
 
 <zstack width={size} {height} {radius} border={bordered ? { color: catalogColors().border, width: 1 } : undefined} clipped a11yhidden>
+  {@render emptyCover()}
   {#if src}
-    <asyncimage {src} width={size} {height} fit="fill" clipped>
-      <placeholder>{@render emptyCover()}</placeholder>
-      <failure>{@render emptyCover()}</failure>
-    </asyncimage>
-  {:else}
-    {@render emptyCover()}
+    <cachedcover {src} width={size} {height} clipped />
   {/if}
 </zstack>

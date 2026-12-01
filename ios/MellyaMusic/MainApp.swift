@@ -1,8 +1,25 @@
 import AVKit
+import Nuke
+import NukeUI
+import LRCLib
 import SvelteNative
 import SwiftUI
 
 private struct RoutePickerAttributes: Decodable {}
+private struct CoverAttributes: Decodable {
+    let src: String
+}
+
+struct LyricLine: Codable {
+    let time: Double
+    let text: String
+}
+
+struct TrackLyrics: Codable {
+    let plain: String?
+    let lines: [LyricLine]
+    let instrumental: Bool
+}
 
 private struct RoutePicker: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
@@ -18,10 +35,26 @@ struct MainApp: App {
     private let runtime: SvelteRuntime
 
     init() {
+        ImagePipeline.shared = ImagePipeline(configuration: .withDataCache)
+        let lyrics = NativeModule("lyrics") {
+            Function("lookup") { (artist: String, title: String, duration: Double) async throws -> TrackLyrics in
+                let song = try await LRCLib().lyrics(artist: artist, track: title, duration: duration > 0 ? duration : nil)
+                return TrackLyrics(plain: song?.plain, lines: song?.timedLines.map {
+                    LyricLine(time: $0.time, text: $0.text)
+                } ?? [], instrumental: song?.isInstrumental ?? false)
+            }
+        }
         let playback = Playback()
         let runtime = SvelteRuntime(
-            source: Self.source, reloadsOnChange: Self.reloadsOnChange, modules: [playback.module],
-            components: [NativeComponent("airplaypicker", of: RoutePickerAttributes.self) { _, _ in RoutePicker() }]
+            source: Self.source, reloadsOnChange: Self.reloadsOnChange, modules: [playback.module, lyrics],
+            components: [
+                NativeComponent("airplaypicker", of: RoutePickerAttributes.self) { _, _ in RoutePicker() },
+                NativeComponent("cachedcover", of: CoverAttributes.self) { _, attributes in
+                    LazyImage(url: URL(string: attributes.src)) { state in
+                        if let image = state.image { image.resizable().scaledToFill() }
+                    }
+                },
+            ]
         )
         playback.onChange = { [weak runtime] state in
             runtime?.emit("changed", from: "playback", state)

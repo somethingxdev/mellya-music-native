@@ -410,6 +410,7 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
       JSON.stringify({
         playback: {
           snapshot: "async",
+          enqueue: "async",
           play: "async",
           setQueue: "async",
           playYouTube: "async",
@@ -423,6 +424,7 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
           clear: "async",
           reset: "async",
         },
+        lyrics: { lookup: "async" },
         secureStorage: { get: "async", set: "async", delete: "async" },
         haptics: { impact: "async", notification: "async", selection: "async" },
         clipboard: { readText: "async", writeText: "async", hasText: "async" },
@@ -439,6 +441,8 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
           let result: unknown = null;
           if (moduleName === "playback") {
             result = playback.call(method, args);
+          } else if (moduleName === "lyrics") {
+            result = { plain: "Live lyrics are available in the iPhone app.", lines: [], instrumental: false };
           } else if (moduleName === "secureStorage") {
             const key = String(args[0] ?? "");
             if (method === "get") {

@@ -6,6 +6,7 @@ ios/MellyaMusic/JavaScript/app.js.map
 ios/MellyaMusic/JavaScript/dev-server.json
 xcuserdata
 DerivedData
+tests/snapshots/.build/
 coverage
 *.log
 .DS_Store

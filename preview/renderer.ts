@@ -725,6 +725,19 @@ export class PreviewRenderer {
         return this.renderTextField(node, node.name === "securefield");
       case "slider":
         return this.renderSlider(node);
+      case "menuview": {
+        const select = document.createElement("select");
+        select.setAttribute("aria-label", String(node.attributes.get("a11ylabel") ?? "Options"));
+        select.disabled = isTruthyAttr(node.attributes.get("disabled"));
+        select.add(new Option("···", ""));
+        for (const action of findElements(node, "btn")) select.add(new Option(collectText(action), String(action.id)));
+        select.onchange = () => {
+          if (select.value) dispatch(Number(select.value), "click");
+          select.selectedIndex = 0;
+        };
+        applyFrameAndStyle(select, node, this.fontScale);
+        return select;
+      }
       case "airplaypicker": {
         const el = this.renderGenericContainer(node, "sw-airplay");
         el.title = "AirPlay is available on iPhone";
@@ -738,6 +751,7 @@ export class PreviewRenderer {
       case "rectangle":
         return this.renderRectangle(node);
       case "asyncimage":
+      case "cachedcover":
         return this.renderAsyncImage(node);
       case "sfsymbol":
         return this.renderSymbolNode(node);

@@ -2,6 +2,7 @@
   import { env } from "@sveltenative/swiftui/env";
   import type { CatalogItem, Shelf, Track } from "../lib/catalog";
   import Cover from "./Cover.svelte";
+  import QueueMenu from "./QueueMenu.svelte";
   import { catalogColors, coverRadius, displayFont } from "./style";
 
   let { shelf, onopen, onplay, currentId, openingId, playing = false, limit = 9, ranked = false }: {
@@ -63,7 +64,8 @@
     <lazyvgrid {columns} spacing={0}>
       {#each tracks as track, index (track.id)}
         {@const current = track.id === currentId}
-        <btn variant="plain" onclick={() => onplay?.(track, shelf.tracks)}
+        <hstack spacing={0} maxwidth="infinity">
+        <btn variant="plain" maxwidth="infinity" onclick={() => onplay?.(track, shelf.tracks)}
           a11ytraits={current ? "selected" : undefined}
           a11ylabel={`Play ${track.title}${track.artist ? `, ${track.artist}` : ""}`}>
           <hstack spacing={12} padding={{ trailing: 8, vertical: 6 }} maxwidth="infinity"
@@ -83,6 +85,8 @@
             {/if}
           </hstack>
         </btn>
+        <QueueMenu {track} />
+        </hstack>
       {/each}
     </lazyvgrid>
   {/if}

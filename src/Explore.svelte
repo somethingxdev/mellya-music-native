@@ -6,6 +6,7 @@
   import { player } from "./lib/player.svelte";
   import Detail from "./catalog/Detail.svelte";
   import Cover from "./catalog/Cover.svelte";
+  import SimilarTracks from "./catalog/SimilarTracks.svelte";
   import { catalogPageQuery } from "./lib/queries";
   import { canPlayTrack } from "./lib/catalog";
   import picks from "./catalog/artist-picks.json";
@@ -80,6 +81,7 @@
               </hstack></scrollview>
             </vstack>
           {/if}
+          {#if favorites[0]}<SimilarTracks {api} seed={favorites[0]} {onplay} />{/if}
           <HomeDiscovery {api} {userId} onopen={open} {onplay} />
           {/if}
         </lazyvstack>

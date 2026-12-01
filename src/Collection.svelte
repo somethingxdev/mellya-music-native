@@ -6,6 +6,7 @@
   import { libraryPageOptions } from "./lib/queries";
   import { player } from "./lib/player.svelte";
   import Cover from "./catalog/Cover.svelte";
+  import QueueMenu from "./catalog/QueueMenu.svelte";
   import { catalogColors, displayFont } from "./catalog/style";
   import picks from "./catalog/artist-picks.json";
 
@@ -88,7 +89,8 @@
           <progressview>Loading {title.toLowerCase()}…</progressview>
         {/if}
         {#each entries as entry (entry.key)}
-          <btn variant="plain" disabled={!canPlayTrack(entry.track)} onclick={() => play(entry.track)}>
+          <hstack spacing={0}>
+          <btn variant="plain" maxwidth="infinity" disabled={!canPlayTrack(entry.track)} onclick={() => play(entry.track)}>
             <hstack spacing={12} minheight={52} maxwidth="infinity">
               <Cover src={entry.track.thumbnail} size={44} />
               <vstack alignment="leading" spacing={2} maxwidth="infinity" framealignment="leading">
@@ -100,6 +102,8 @@
               {#if player.opening === entry.track.id}<progressview controlsize="small" />{/if}
             </hstack>
           </btn>
+          <QueueMenu track={entry.track} />
+          </hstack>
         {/each}
         {#if pages.isSuccess && !entries.length}
           <txt color="secondary">{history ? "Listen to a track for 30 seconds to add it here." : "Tap the heart in Now Playing to save a track here."}</txt>

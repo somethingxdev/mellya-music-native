@@ -2,6 +2,33 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadModule } from "./module.mjs";
 
+test("queue edits preserve the paused item and position and replace the prepared successor", async (t) => {
+  const { PreviewPlayback } = await loadModule("../preview/playback.ts", {});
+  const p = new PreviewPlayback(() => {});
+  const first = {id: "first", title: "First", duration: 60};
+  const second = {...first, id: "second"}, insert = {...first, id: "insert"};
+  const audio = { currentTime: 0, duration: 60, play: async () => {}, pause() {}, load() {}, removeAttribute() {} };
+  const previous = globalThis.Audio;
+  globalThis.Audio = function () { return audio; };
+  t.after(() => { if (previous) globalThis.Audio = previous; else delete globalThis.Audio; });
+  p.call("enqueue", [first, false, false]);
+  assert.equal(p.call("snapshot", []).playing, false);
+  p.call("setQueue", [[first, second], 0, "https://example.invalid/first", 1]);
+  await Promise.resolve();
+  p.call("seek", [50]);
+  audio.ontimeupdate();
+  p.call("resolveSource", ["second", "https://example.invalid/second", 1]);
+  assert.equal(p.call("snapshot", []).prepared, true);
+  p.call("toggle", []);
+  p.call("enqueue", [insert, true, false]);
+  p.call("enqueue", [first, false, false]);
+  const state = p.call("snapshot", []);
+  assert.deepEqual(state.tracks.map(t => t.id), ["first", "insert", "second", "first"]);
+  assert.deepEqual([state.index, state.position, state.playing, state.prepared], [0, 50, false, false]);
+  p.call("next", []);
+  assert.equal(p.call("snapshot", []).tracks[p.call("snapshot", []).index].id, "insert");
+});
+
 test("repeat queue wraps after the last demo tone only while enabled", async () => {
   const { PreviewPlayback } = await loadModule("../preview/playback.ts", {});
   const player = new PreviewPlayback(() => {});

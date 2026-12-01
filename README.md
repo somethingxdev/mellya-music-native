@@ -14,6 +14,21 @@ handle or swipe it down to return to the same catalog screen. The expanded playe
 holds playback controls, the AirPlay output picker and the queue.
 `AVQueuePlayer` handles lock-screen controls and background audio.
 
+Artwork uses the same Nuke memory/disk cache in the catalog, player, and
+lock-screen metadata. **Show lyrics** in Now Playing looks up the current
+recording through LRCLIB when opened. Timed results follow playback; plain
+lyrics and instrumental recordings have their own presentation.
+
+The Xcode CI job also runs `swift-snapshot-testing` in a separate test-only
+package. Its references are the rendered Svelte Native **view trees**, not
+screenshots. To compare the dark player and compact accessory on macOS:
+
+```sh
+export PLAYER_SCENES="$(mktemp -d)"
+node tests/snapshots/render.mjs "$PLAYER_SCENES"
+swift test --package-path tests/snapshots
+```
+
 The native queue opens a YouTube Music visitor session on the device, requests
 the selected video ID, and plays its audio-only AAC URL with the same user agent.
 When the player response needs signature extraction or a preroll wait, Swift

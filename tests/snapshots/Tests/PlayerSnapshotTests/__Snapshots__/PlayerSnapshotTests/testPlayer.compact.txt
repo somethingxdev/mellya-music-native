@@ -1,0 +1,16 @@
+#fragment
+  <vstack maxwidth="infinity" padding={"bottom":0,"horizontal":8} spacing=2>
+    <hstack maxwidth="infinity" spacing=8>
+      <btn a11ylabel="Open player, Long title — Live at the Observatory (Extended edition), The Example Ensemble" listens=["drag"] maxwidth="infinity" variant="plain">
+        <hstack framealignment="leading" maxwidth="infinity" minheight=48 spacing=12>
+          <zstack a11yhidden="" clipped="" height=32 radius=6 width=32>
+            <zstack background="#282827" height=32 width=32>
+              <sfsymbol color="#a4a39f" name="music.note" size=16>
+            <cachedcover clipped="" height=32 src="https://example.invalid/art.jpg" width=32>
+          <vstack alignment="leading" framealignment="leading" maxwidth="infinity" spacing=2>
+            <txt color="primary" font="subheadline" lines=1 weight="semibold">
+              #text "Long title — Live at the Observatory (Extended edition)"
+            <txt color="secondary" font="caption" lines=1>
+              #text "The Example Ensemble"
+      <btn a11ylabel="Pause" disabled=false height=44 variant="plain" width=44>
+        <sfsymbol a11yhidden="" color="primary" name="pause.fill" size=20>

@@ -16,14 +16,15 @@ test("playing a catalog selection replaces the queue even when its first track i
     resolve: { conditions: ["svelte-custom-renderer", "browser"] },
     build: { outDir: dir, minify: false, lib: { entry: "tests/app-screen.mjs", formats: ["es"], fileName: () => "app.mjs" } },
   });
-  const track = { id: "dQw4w9WgXcQ", title: "First song", duration: 200 };
+  const track = { id: "dQw4w9WgXcQ", title: "First song", artist: "Test artist", duration: 200 };
   const next = { ...track, id: "kJQP7kiw5Fk", title: "Next song" };
   const calls = [];
   Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: { getItem: () => null } });
   Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
   globalThis.__nativeCall = (id, _module, method, json) => {
     calls.push([method, JSON.parse(json)]);
-    const result = method === "snapshot" ? { tracks: [track], index: 0, playing: true, duration: 200, position: 10 } : null;
+    const result = method === "snapshot" ? { tracks: [track], index: 0, playing: true, duration: 200, position: 10 }
+      : method === "lookup" ? { lines: [{time: 0, text: "Opening"}, {time: 8, text: "Second line"}, {time: 15, text: "Next line"}], instrumental: false } : null;
     queueMicrotask(() => globalThis.__svelteNativeReply(id, null, JSON.stringify(result), []));
   };
   const entries = [track, next].map(({ id, title }) => ({
@@ -60,11 +61,17 @@ test("playing a catalog selection replaces the queue even when its first track i
   assert.equal(selection[1][1], 0);
   await t.waitFor(() => screen.getByTestId("expanded-player"));
   assert.equal(screen.getAllByName("airplaypicker").length, 1);
+  assert.ok(!calls.some(([name]) => name === "lookup"));
+  await screen.tap(screen.getByText("Show lyrics"));
+  await t.waitFor(() => screen.getByText("Second line"));
+  assert.ok(screen.getByText("Next line"));
+  assert.ok(!screen.queryByText("Opening"));
+  assert.deepEqual(calls.find(([name]) => name === "lookup")[1], ["Test artist", "First song", 200]);
 
   await screen.tap(screen.getAllByName("btn").find(n => n.attributes.get("a11ylabel") === "Close player"));
   await screen.dispatch(screen.getAllByName("tabview")[0], "selectionchange", "search");
   const [tabs] = screen.getAllByName("tabview");
-  const mini = screen.getAllByName("btn").find(n => n.attributes.get("a11ylabel") === "Open player, First song");
+  const mini = screen.getAllByName("btn").find(n => n.attributes.get("a11ylabel") === "Open player, First song, Test artist");
   await screen.tap(mini);
   assert.ok(screen.getByTestId("expanded-player"));
   const handle = screen.getAllByName("btn").find(n => n.attributes.get("a11ylabel") === "Close player");

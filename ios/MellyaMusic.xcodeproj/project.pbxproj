@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B10000000000000000000001 /* Nuke */ = {isa = PBXBuildFile; productRef = B20000000000000000000001; };
+		B10000000000000000000002 /* NukeUI */ = {isa = PBXBuildFile; productRef = B20000000000000000000002; };
+		B10000000000000000000003 /* LRCLib */ = {isa = PBXBuildFile; productRef = B20000000000000000000003; };
 		10997582A7EBF61FE57AAE23 /* SystemPlaybackControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE24 /* SystemPlaybackControls.swift */; };
 		10997582A7EBF61FE57AAE21 /* YouTubeAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE22 /* YouTubeAudio.swift */; };
 		10997582A7EBF61FE57AAE1F /* YouTubeKit-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE20 /* YouTubeKit-LICENSE.txt */; };
@@ -41,6 +44,7 @@
 			files = (
 				F9E0F98C76319981173D89FF /* SvelteNative in Frameworks */,
 				10997582A7EBF61FE57AAE1C /* YouTubeKit in Frameworks */,
+				B10000000000000000000001, B10000000000000000000002, B10000000000000000000003,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -99,6 +103,7 @@
 			);
 			name = MellyaMusic;
 			packageProductDependencies = (
+				B20000000000000000000001, B20000000000000000000002, B20000000000000000000003,
 				EE0AEECB051DE5D104591CAE /* SvelteNative */,
 				10997582A7EBF61FE57AAE1D /* YouTubeKit */,
 			);
@@ -130,6 +135,7 @@
 			mainGroup = 3767A57A4D1C16821E0B404B;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				B30000000000000000000001, B30000000000000000000002,
 				8AB0F5750F0B0C886D609A74 /* XCRemoteSwiftPackageReference "sveltenative" */,
 				10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "YouTubeKit" */,
 			);
@@ -411,6 +417,8 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		B30000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/kean/Nuke.git"; requirement = {kind = exactVersion; version = 14.0.0; }; };
+		B30000000000000000000002 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/arraypress/swift-lrclib.git"; requirement = {kind = revision; revision = d2983b8ec493d199281bbbe136e8e63a786fc491; }; };
 		10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "YouTubeKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/alexeichhorn/YouTubeKit";
@@ -430,6 +438,9 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		B20000000000000000000001 = {isa = XCSwiftPackageProductDependency; package = B30000000000000000000001; productName = Nuke; };
+		B20000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = B30000000000000000000001; productName = NukeUI; };
+		B20000000000000000000003 = {isa = XCSwiftPackageProductDependency; package = B30000000000000000000002; productName = LRCLib; };
 		10997582A7EBF61FE57AAE1D /* YouTubeKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "YouTubeKit" */;

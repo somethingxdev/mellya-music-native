@@ -11,6 +11,7 @@ export class PreviewPlayback {
   private index: number | null = null;
   private audio?: HTMLAudioElement;
   private remote = false;
+  private youTube = false;
   private sources = new Map<string, { url: string; gain: number }>();
   private requested = new Set<string>();
   private failed = new Set<string>();
@@ -57,6 +58,7 @@ export class PreviewPlayback {
     this.tracks = tracks;
     this.index = null;
     this.remote = remote;
+    this.youTube = false;
     this.sources.clear();
     this.requested.clear();
     this.failed.clear();
@@ -91,6 +93,12 @@ export class PreviewPlayback {
     this.wantsPlayback = true;
     const source = this.sources.get(track.id);
     if (this.remote && !source) {
+      if (this.youTube) {
+        this.error = "YouTube playback needs the iPhone app.";
+        this.wantsPlayback = false;
+        this.changed();
+        return;
+      }
       this.failed.delete(track.id);
       this.request(track);
       this.changed();
@@ -104,14 +112,14 @@ export class PreviewPlayback {
       const delta = audio.currentTime - this.position;
       if (!audio.seeking && this.playing && delta > 0 && delta <= 2) this.heard += delta;
       this.position = audio.currentTime;
-      if (this.remote && !this.reported && this.heard >= 30) {
+      if (this.remote && !track.id.startsWith("demo-") && !this.reported && this.heard >= 30) {
         this.reported = true;
         this.emit("listened", track);
       }
       const next = this.tracks[index + 1];
       if (next && audio.duration - audio.currentTime <= 15) {
         this.prepared = !this.remote || this.sources.has(next.id);
-        if (!this.prepared) this.request(next);
+        if (!this.prepared && !this.youTube) this.request(next);
       }
       this.emit("progress", { position: this.position, duration: this.snapshot().duration, prepared: this.prepared });
     };
@@ -137,6 +145,19 @@ export class PreviewPlayback {
   call(method: string, args: unknown[]) {
     switch (method) {
       case "snapshot": return this.snapshot();
+      case "enqueue": {
+        const [track, next, youTube] = args as [Track, boolean, boolean];
+        if (!this.remote) {
+          for (const entry of this.tracks) this.sources.set(entry.id, { url: `/ios/MellyaMusic/Media/${entry.id}.m4a`, gain: 1 });
+          this.remote = true;
+          this.youTube = youTube;
+        }
+        this.tracks = [...this.tracks];
+        this.tracks.splice(next ? (this.index ?? -1) + 1 : this.tracks.length, 0, track);
+        this.index ??= 0;
+        if (next) this.prepared = false;
+        return this.changed();
+      }
       case "toggleRepeat":
         this.repeatQueue = !this.repeatQueue;
         return this.changed();

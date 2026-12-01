@@ -12,7 +12,7 @@ export const darkColors = {
   foreground: "#f7f8f9",
   caption: "#a6a9ae",
   border: "#ffffff20",
-  accent: "#60e5b7",
+  accent: "#f7f7f7",
 } as const;
 
 export function catalogColors() {
@@ -23,6 +23,6 @@ export function catalogColors() {
     foreground: "#121417",
     caption: "#555b62",
     border: "#00000020",
-    accent: "#00664d",
+    accent: "#151515",
   } as const;
 }

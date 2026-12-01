@@ -3,6 +3,7 @@
   import { createQuery } from "@tanstack/svelte-query";
   import { untrack } from "svelte";
   import { player } from "./lib/player.svelte";
+  let { onclose }: { onclose: () => void } = $props();
   const lyrics = nativeModule("lyrics");
   // The parent keys this panel by recording. Sample the duration once: progress
   // notifications can revise it and must not trigger new network requests.
@@ -20,8 +21,19 @@
   });
 </script>
 
-<vstack alignment="leading" spacing={12} padding={16} maxwidth="infinity" background="#282827" radius={16}>
-  <txt font="caption" weight="semibold" color="#bab9b7">Lyrics · LRCLIB</txt>
+<vstack spacing={0} maxwidth="infinity" maxheight="infinity" framealignment="topLeading">
+  <hstack spacing={12} padding={{ horizontal: 20, vertical: 8 }} maxwidth="infinity">
+    <vstack alignment="leading" spacing={2} maxwidth="infinity" framealignment="leading">
+      <txt font="headline" color="white" lines={2} a11ytraits="header">{recording.title}</txt>
+      <txt font="subheadline" color="#bab9b7" lines={1}>{recording.artist}</txt>
+    </vstack>
+    <btn variant="plain" width={44} height={44} a11ylabel="Back to player" onclick={onclose}>
+      <sfsymbol name="xmark" size={18} color="white" a11yhidden />
+    </btn>
+  </hstack>
+  <scrollview maxheight="infinity" maxwidth="infinity" scrollid={index >= 0 ? index : null}>
+  <lazyvstack alignment="leading" spacing={16} padding={{ horizontal: 20, vertical: 16 }}
+    maxwidth="infinity" framealignment="leading">
   {#if result.isPaused}<txt color="white">Reconnect to load lyrics.</txt>
   {:else if result.isPending}<progressview a11ylabel="Loading lyrics" />
   {:else if result.isError}
@@ -29,7 +41,12 @@
     <btn onclick={() => result.refetch()}>Try again</btn>
   {:else if result.data?.instrumental}<txt color="white">Instrumental</txt>
   {:else if lines.length}
-    <txt font="title2" weight="semibold" color="white">{lines[index]?.text || "♪"}</txt>
-    {#if lines[index + 1]?.text}<txt color="#bab9b7">{lines[index + 1].text}</txt>{/if}
+    {#each lines as line, i (i)}
+      <txt tag={i} font="title2" weight="semibold" color={i === index ? "white" : "#bab9b7"}
+        maxwidth="infinity" framealignment="leading">{line.text || "♪"}</txt>
+    {/each}
   {:else}<txt color="white">{result.data?.plain || "No lyrics found for this recording."}</txt>{/if}
+    <txt font="caption" color="#bab9b7">Lyrics · LRCLIB</txt>
+  </lazyvstack>
+  </scrollview>
 </vstack>

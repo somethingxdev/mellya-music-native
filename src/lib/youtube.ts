@@ -61,7 +61,7 @@ function normalizeThumbnailUrl(url: string): string {
   return normalized;
 }
 
-function isVideoClipThumbnail(url?: string | null): boolean {
+export function isVideoClipThumbnail(url?: string | null): boolean {
   if (!url) return false;
   try {
     const { hostname } = new URL(url);

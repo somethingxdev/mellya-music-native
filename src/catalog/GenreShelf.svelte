@@ -27,7 +27,7 @@
       {#each shelf.items as genre (genre.id)}
         {@const mood = moods[genre.title.toLowerCase()]}
         {@const wash = mood?.color ?? (genre.color && /^#[0-9a-f]{6}$/i.test(genre.color)
-          ? `${genre.color}68` as Color : "#60e5b730")}
+          ? `${genre.color}68` as Color : "#ffffff30")}
         {@const artwork = genreArtwork(genre.title) || genre.thumbnail}
         <btn variant="plain" onclick={() => onopen(genre)} a11ylabel={genre.title}>
           <zstack width={width} height={height} background="#17191d" radius={coverRadius + 2}

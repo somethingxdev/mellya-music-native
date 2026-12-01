@@ -4,7 +4,7 @@
   import { isLiked, setLiked } from "../lib/library";
   import type { Track } from "../lib/catalog";
 
-  let { api, userId, track }: { api: SupabaseClient; userId: string; track: Track } = $props();
+  let { api, userId, track, color = "white" }: { api: SupabaseClient; userId: string; track: Track; color?: "white" | "primary" } = $props();
   const client = useQueryClient();
   const liked = createQuery(() => ({
     queryKey: ["likedTrack", userId, track.id],
@@ -35,12 +35,19 @@
 </script>
 
 {#if liked.isError}
-  <btn onclick={() => liked.refetch()}>Retry loading like</btn>
+  <btn variant="plain" width={44} height={44} onclick={() => liked.refetch()} a11ylabel="Retry loading like">
+    <sfsymbol name="arrow.clockwise" size={20} {color} a11yhidden />
+  </btn>
 {:else}
   <btn variant="plain" width={44} height={44} disabled={liked.data === undefined}
     sensoryfeedback={{ weight: "light", intensity: 0.6 }} feedbacktrigger={taps}
     a11ylabel={selected ? "Remove from Liked" : "Add to Liked"} onclick={toggle}>
-    <sfsymbol name={selected ? "checkmark.circle.fill" : "plus.circle"} size={23} color="white" effect="bounce" trigger={taps} a11yhidden />
+    <sfsymbol name={selected ? "heart.fill" : "heart"} size={20} {color} effect="bounce" trigger={taps} a11yhidden />
   </btn>
 {/if}
-{#if error}<txt font="footnote" color="red">{error}</txt>{/if}
+{#if error}
+  <alert title="Could not update your likes" onpresentedchange={(open) => { if (!open) error = ""; }}>
+    <txt>{error}</txt>
+    <btn onclick={() => error = ""}>OK</btn>
+  </alert>
+{/if}

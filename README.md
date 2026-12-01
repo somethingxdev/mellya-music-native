@@ -3,22 +3,24 @@
 A separate iOS client for Mellya. Svelte drives native SwiftUI views through
 [Svelte Native](https://github.com/sveltenative/sveltenative); there is no WebView.
 
+Sign in with a Mellya account, then choose 5–12 favorite artists to unlock Home.
+Returning listeners with at least five saved artists go straight to Home.
 Home opens with curated mixes, artists and recently played tracks. Open the **Explore**
 tab to load live moods, genres, charts and YouTube Music shelves. Search
-songs or artists from Home or the Search tab. By default the device connects
+songs or artists directly in the Search tab. Results appear as you type. By default the device connects
 directly via InnerTube (`src/lib/youtube.ts`), with no backend server required.
-On iOS 26 and later the mini-player sits above the tabs and folds between the
-active tab and Search as you scroll down. Scroll up to restore the full bar.
-Tap the mini-player to expand Now Playing. Tap the
-handle or swipe it down to return to the same catalog screen. The expanded player
+On iOS 26 and later the mini-player stays above the tabs while scrolling.
+It appears once a track is selected, with play/pause, next and like controls.
+Tap the mini-player to open Now Playing in a native sheet. Tap the down chevron
+or pull down from the artwork at the top of the scroll view to return to the same catalog screen. The expanded player
 holds playback controls, the AirPlay output picker and the queue.
 `AVQueuePlayer` handles lock-screen controls and background audio.
 
 Play automatically prefers a matching original recording from the bundled
 [FckCensorData](https://github.com/Hazzz895/FckCensorData) index, including for
-queued tracks. Likes and history keep the catalog ID. In direct mode a normal
-YouTube track falls back to YouTube if the original cannot be opened; an
-`original:`-only track has no such fallback. Refresh the metadata snapshot with
+queued tracks. Likes and history keep the catalog ID. In direct mode, if a matched
+original cannot be opened, playback reports an error instead of silently switching
+recordings. Unmatched YouTube tracks still use YouTube. Refresh the metadata snapshot with
 `node scripts/import-originals.mjs ../music-client/src/lib/core/uncensored.json`.
 
 Artwork uses the same Nuke memory/disk cache in the catalog, player, and
@@ -77,10 +79,9 @@ publishes the unsigned `MellyaMusic.ipa` under the run's **Artifacts**.
 Download it from GitHub, open **My Apps → +** in **AltStore Classic** on your iPhone,
 and select the file. AltStore signs it with your Apple account during installation.
 
-To enable Liked and History against an existing Mellya Supabase project in the artifact,
+To enable the required sign-in against an existing Mellya Supabase project in the artifact,
 set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` under
-**Settings → Secrets and variables → Actions → Variables**. Explore, search, and
-YouTube Music playback work without any variables. Optionally set
+**Settings → Secrets and variables → Actions → Variables**. Optionally set
 `VITE_MELLYA_CATALOG_URL` only if you want to route catalog traffic through
 `server/catalog.mjs` instead of connecting directly from the app.
 

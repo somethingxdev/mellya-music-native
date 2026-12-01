@@ -1,18 +1,28 @@
 #fragment
   <scrollview indicators=false maxheight="infinity" maxwidth="infinity" testid="expanded-player">
+    <background>
+      <zstack a11yhidden="" clipped="" hittestable=false maxheight="infinity" maxwidth="infinity">
+        <zstack maxheight="infinity" maxwidth="infinity" phases=[{"animation":{"duration":7200,"type":"easeInOut"},"rotation":-3,"x":-12},{"animation":{"duration":7200,"type":"easeInOut"},"rotation":3,"x":12}] scale=1.18>
+          <rectangle fill={"end":"bottomTrailing","linear":["#34464b","#302d42","#191919"],"start":"topLeading"}>
+          <cachedcover blur=48 maxheight="infinity" maxwidth="infinity" opacity=0.42 src="https://example.invalid/art.jpg">
+        <rectangle fill={"end":"bottom","linear":["#00000022","#000000aa"],"start":"top"}>
     <vstack maxwidth="infinity" padding={"bottom":16,"top":10} spacing=0>
       <zstack a11yhidden="" clipped="" height=266.8 radius=16 width=266.8>
         <zstack background="#282827" height=266.8 width=266.8>
           <sfsymbol color="#a4a39f" name="opticaldisc" size=50>
         <cachedcover clipped="" height=266.8 src="https://example.invalid/art.jpg" width=266.8>
-      <vstack padding={"top":44.689} spacing=0 width=335>
-        <hstack maxwidth="infinity" spacing=8>
-          <vstack alignment="leading" framealignment="leading" maxwidth="infinity" spacing=3>
+      <vstack padding={"top":28} spacing=0 width=335>
+        <hstack maxwidth="infinity" padding={"bottom":14} spacing=8>
+          <vstack alignment="leading" framealignment="leading" maxwidth="infinity" spacing=7>
             <txt a11ytraits="header" color="white" font="title2" fontname="WixMadeforDisplay-SemiBold" lines=2>
               #text "Long title — Live at the Observatory (Extended edition)"
             <txt color="#bab9b7" font="subheadline" lines=2>
               #text "The Example Ensemble"
-        <slider a11ylabel="Playback position" controlsize="small" max=200 maxwidth="infinity" min=0 tint="white" value=100>
+        <zstack alignment="leading" height=44 width=335>
+          <zstack a11yhidden="" alignment="leading" background="#ffffff47" height=3 radius=1.5 width=335>
+            <rectangle fill="white" height=3 radius=1.5 width=167.5>
+          <rectangle a11yhidden="" fill="white" height=10 offset={"x":162.5,"y":0} radius=5 width=10>
+          <slider a11ylabel="Playback position" a11yvalue="1:40 / 3:20" height=44 max=200 maxwidth="infinity" min=0 opacity=0.02 value=100>
         <hstack maxwidth="infinity" padding={"vertical":8} spacing=0>
           <btn a11ylabel="Show queue" disabled=false height=44 pressed={"opacity":0.65} variant="plain" width=44>
             <sfsymbol a11yhidden="" color="white" name="list.bullet" size=18>

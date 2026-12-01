@@ -269,13 +269,26 @@ final class Playback {
         return URL(string: "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/\(file)")
     }
 
-    private static func directAsset(for track: PlaybackTrack, preferOriginal: Bool = true) async throws -> AVAsset {
-        if preferOriginal, let url = originalURL(for: track) {
-            let original = AVURLAsset(url: url)
-            if (try? await original.load(.isPlayable)) == true { return original }
+    private static func directAsset(for track: PlaybackTrack) async throws -> AVAsset {
+        if let url = originalURL(for: track) {
+            // GitHub serves extensionless audio as application/octet-stream. Detect MP3
+            // from its bytes; other containers still use AVFoundation's normal detection.
+            var request = URLRequest(url: url)
+            request.setValue("bytes=0-9", forHTTPHeaderField: "Range")
+            let (bytes, response) = try await URLSession.shared.bytes(for: request)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                throw NSError(domain: "Mellya.Original", code: 2, userInfo: [
+                    NSLocalizedDescriptionKey: "Could not load the original recording of “\(track.title)”."
+                ])
+            }
+            var prefix: [UInt8] = []
+            for try await byte in bytes.prefix(3) { prefix.append(byte) }
+            let mp3 = prefix == Array("ID3".utf8) || (prefix.count >= 2 && prefix[0] == 0xff && prefix[1] & 0xe6 == 0xe2)
+            let original = AVURLAsset(url: url, options: mp3 ? [AVURLAssetOverrideMIMETypeKey: "audio/mpeg"] : nil)
+            if try await original.load(.isPlayable) { return original }
         }
         try Task.checkCancellation()
-        guard !track.id.hasPrefix("original:") else {
+        guard track.originalFile == nil, !track.id.hasPrefix("original:") else {
             throw NSError(domain: "Mellya.Original", code: 1, userInfo: [
                 NSLocalizedDescriptionKey: "The original recording is unavailable."
             ])
@@ -325,10 +338,9 @@ final class Playback {
             onNeedSource?(track)
             return
         }
-        let preferOriginal = !retriedExpiredIds.contains(track.id) || track.id.hasPrefix("original:")
         nativeSourceTasks[track.id] = Task { [weak self] in
             do {
-                let asset = try await Playback.directAsset(for: track, preferOriginal: preferOriginal)
+                let asset = try await Playback.directAsset(for: track)
                 guard !Task.isCancelled, let self else { return }
                 self.nativeSourceTasks.removeValue(forKey: track.id)
                 self.resolveSource(track.id, source: RemoteSource(asset: asset, gain: 1))

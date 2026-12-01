@@ -590,11 +590,18 @@ body {
 }
 
 .sw-zstack {
+  grid-template-columns: minmax(0, 1fr);
   position: relative;
   display: grid;
   place-items: center;
   min-width: 0;
   max-width: 100%;
+}
+@keyframes sw-drift {
+  to { transform: translateX(var(--sw-drift-x)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [style*="sw-drift"] { animation: none !important; }
 }
 
 .sw-zstack > * {

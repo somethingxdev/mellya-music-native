@@ -16,7 +16,7 @@ async function catalog(catalogUrl) {
     "./originals": await loadModule("../src/lib/originals.ts", { "./originals.json": { default: originals } }),
     "@sveltenative/swiftui/native": { nativeModule: () => playback },
   }, { VITE_MELLYA_CATALOG_URL: catalogUrl });
-  return { play: module.playCatalogTrack, searchArtist: module.searchArtist, calls };
+  return { play: module.playCatalogTrack, searchArtist: module.searchArtist, findAlbumCover: module.findAlbumCover, calls };
 }
 
 const tracks = ["kJQP7kiw5Fk", "dQw4w9WgXcQ"].map((id) => ({
@@ -44,11 +44,13 @@ test("direct play and upcoming tracks prefer known originals without replacing c
   const missing = { ...cut, id: "original:149360077" };
   const remix = { ...cut, id: tracks[1].id, title: "Грязь (Remix)" };
   const masked = { ...cut, artist: "!nnoluvv", title: "Секси Брюнетка" };
-  await play(null, cut, new AbortController().signal, [cut, missing, remix, masked]);
+  const kaifograd = { ...tracks[1], artist: "Слава КПСС", title: "Кайфоград", duration: 154 };
+  await play(null, kaifograd, new AbortController().signal, [cut, missing, remix, masked, kaifograd]);
   const [, queue, index] = calls[0];
-  assert.equal(index, 0);
+  assert.equal(index, 4);
   assert.deepEqual(queue.map(t => [t.id, t.originalFile]), [
     [cut.id, "149665384"], [missing.id, "149665384"], [remix.id, undefined], [masked.id, "137804024"],
+    [kaifograd.id, "117219738"],
   ]);
 });
 
@@ -90,6 +92,19 @@ test("artist search uses the authenticated catalog without a direct YouTube requ
   assert.equal(await searchArtist(api, "R&B", signal), undefined);
   await assert.rejects(searchArtist(null, "R&B", signal), /Sign in/);
   assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("video artwork is replaced only by a matching song and artist", async (t) => {
+  const { findAlbumCover } = await catalog("https://catalog.example.com");
+  const api = { auth: { getSession: async () => ({ data: { session: { access_token: "token" } } }) } };
+  const clip = { artist: "Ellie Goulding", title: "Love Me Like You Do (Official Video)", thumbnail: "https://i.ytimg.com/vi/clip/default.jpg" };
+  const song = { ...clip, title: "Love Me Like You Do", thumbnail: "https://example.com/album.jpg" };
+  t.mock.method(globalThis, "fetch", async () => Response.json([
+    { ...song, artist: "Someone Else", thumbnail: "https://example.com/other.jpg" }, clip, song,
+  ]));
+  const signal = new AbortController().signal;
+  assert.equal(await findAlbumCover(api, clip, signal), song.thumbnail);
+  assert.equal(await findAlbumCover(api, { ...clip, title: "Love Me Like You Do (Live)" }, signal), null);
 });
 
 test("feed parsing preserves clip IDs and does not search for replacement artwork", async (t) => {

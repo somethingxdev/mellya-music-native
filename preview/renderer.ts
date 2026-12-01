@@ -81,6 +81,11 @@ function parentDirection(node: MirrorNode): "horizontal" | "vertical" {
 
 function applyFrameAndStyle(el: HTMLElement, node: MirrorNode, fontScale: number) {
   const attrs = node.attributes;
+  const motion = attrs.get("keyframes") as { x?: { value: number; duration: number; curve: string }[] } | undefined;
+  if (motion?.x?.length === 1 && motion.x[0].curve === "linear") {
+    el.style.setProperty("--sw-drift-x", `${motion.x[0].value}px`);
+    el.style.animation = `sw-drift ${motion.x[0].duration}ms linear infinite`;
+  }
   const parentDir = parentDirection(node);
 
   const padding = attrs.get("padding");
@@ -253,6 +258,7 @@ function applyFrameAndStyle(el: HTMLElement, node: MirrorNode, fontScale: number
 
   const frameAlign = attrs.get("framealignment");
   if (typeof frameAlign === "string") {
+    if (frameAlign === "center" && el.classList.contains("sw-stack")) el.style.justifyContent = "center";
     if (frameAlign.includes("Leading") || frameAlign === "leading") {
       if (el.classList.contains("sw-hstack")) el.style.justifyContent = "flex-start";
       if (el.classList.contains("sw-vstack")) el.style.alignItems = "flex-start";
@@ -716,6 +722,23 @@ export class PreviewRenderer {
         el.className = "sw-txt";
         applyFrameAndStyle(el, node, this.fontScale);
         el.textContent = collectText(node);
+        return el;
+      }
+      case "imageview": {
+        if (node.attributes.get("name") === "ArtistWall") {
+          const img = document.createElement("img");
+          img.src = new URL("../ios/MellyaMusic/Assets.xcassets/ArtistWall.imageset/wall.jpg", import.meta.url).href;
+          img.alt = "";
+          applyFrameAndStyle(img, node, this.fontScale);
+          return img;
+        }
+        const el = document.createElement("span");
+        applyFrameAndStyle(el, node, this.fontScale);
+        if (node.attributes.get("name") === "MellyaLogo") {
+          const logo = new URL("../ios/MellyaMusic/Assets.xcassets/MellyaLogo.imageset/logo.svg", import.meta.url);
+          el.style.mask = `url("${logo.href}") left center / contain no-repeat`;
+          el.style.backgroundColor = "currentColor";
+        }
         return el;
       }
       case "btn":

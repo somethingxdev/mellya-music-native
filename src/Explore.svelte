@@ -13,15 +13,16 @@
   import { onDestroy } from "svelte";
   import HomeDiscovery from "./catalog/HomeDiscovery.svelte";
   import BrowseCatalog from "./catalog/BrowseCatalog.svelte";
-  import { catalogColors } from "./catalog/style";
+  import { catalogColors, displayFont } from "./catalog/style";
 
-  let { api, userId, favorites = [], catalog = false, activeTab = true, path = $bindable([]), onsearch, onplay, avatar }: {
+  let { api, userId, favorites = [], catalog = false, activeTab = true, onplay, avatar }: {
     avatar?: import("svelte").Snippet;
     favorites?: CatalogItem[]; catalog?: boolean; activeTab?: boolean;
-    api: SupabaseClient | null; userId?: string; path?: CatalogItem[];
-    onsearch?: () => void; onplay: (track: Track, queue: Track[]) => void;
+    api: SupabaseClient | null; userId?: string;
+    onplay: (track: Track, queue: Track[]) => void;
   } = $props();
   const client = useQueryClient();
+  let path = $state.raw<CatalogItem[]>([]);
   let mixing = $state(false);
   let active = true;
   onDestroy(() => { active = false; });
@@ -57,32 +58,38 @@
             <BrowseCatalog {api} {activeTab} onopen={open} {onplay} />
           {:else}
           <hstack spacing={10} maxwidth="infinity">
-          <btn variant="plain" maxwidth="infinity" a11ylabel="Search music" onclick={onsearch}>
-            <hstack spacing={10} minheight={46} maxwidth="infinity" framealignment="leading"
-              padding={{ horizontal: 16 }} radius={23} background={colors.card}>
-              <sfsymbol name="magnifyingglass" size={17} color={colors.caption} a11yhidden />
-              <txt font="subheadline" color={colors.caption}>Search songs or artists</txt>
-            </hstack>
-          </btn>
+           <imageview matchedid="brand" name="MellyaLogo" fit="fit" renderingmode="template" color={colors.foreground} width={96} height={32} label="Mellya" />
+           <spacer />
           {@render avatar?.()}
           </hstack>
           {#if favorites.length}
             <vstack alignment="leading" spacing={10}>
-              <txt font="title2" weight="bold" a11ytraits="header">Your artists</txt>
-              <btn variant="prominent" tint={colors.accent} disabled={mixing} onclick={playFavorites}>{mixing ? "Preparing mix…" : "Play your artist mix"}</btn>
-              {#if mixError}<txt color={colors.caption}>{mixError}</txt>{/if}
-              <scrollview axes="horizontal" indicators={false}><hstack spacing={12}>
+              <txt font="title2" fontname={displayFont} a11ytraits="header">Popular Artists</txt>
+              <scrollview axes="horizontal" indicators={false}><lazyhstack spacing={12}>
                 {#each favorites as artist (artist.id)}
-                  <btn variant="plain" onclick={() => open(artist)}><vstack width={92} spacing={6}>
-                    <Cover src={artist.thumbnail} size={80} radius={40} symbol="person.fill" />
-                    <txt font="caption" weight="semibold" lines={2}>{artist.title}</txt>
+                  <btn variant="plain" onclick={() => open(artist)} a11ylabel={`Open ${artist.title}`}><vstack alignment="leading" width={142} spacing={7}>
+                    <Cover src={artist.thumbnail} size={142} height={180} radius={20} bordered={false} symbol="person.fill" />
+                    <txt font="headline" lines={2}>{artist.title}</txt>
                   </vstack></btn>
                 {/each}
-              </hstack></scrollview>
+              </lazyhstack></scrollview>
+            </vstack>
+            <vstack alignment="leading" spacing={10}>
+              <txt font="title2" fontname={displayFont} a11ytraits="header">Your Mix</txt>
+              <btn variant="plain" disabled={mixing} onclick={playFavorites} a11ylabel="Play your artist mix">
+                <hstack spacing={12} maxwidth="infinity" padding={14} background={colors.card} radius={16}>
+                  <sfsymbol name="play.circle.fill" size={36} color={colors.foreground} />
+                  <vstack alignment="leading" spacing={3} maxwidth="infinity" framealignment="leading">
+                    <txt font="headline">{mixing ? "Preparing mix…" : "Play mix"}</txt>
+                    <txt font="caption" color={colors.caption} lines={2}>{favorites.map(a => a.title).join(" · ")}</txt>
+                  </vstack>
+                </hstack>
+              </btn>
+              {#if mixError}<txt color={colors.caption}>{mixError}</txt>{/if}
             </vstack>
           {/if}
-          {#if favorites[0]}<SimilarTracks {api} seed={favorites[0]} {onplay} />{/if}
           <HomeDiscovery {api} {userId} onopen={open} {onplay} />
+          {#if favorites[0]}<SimilarTracks {api} seed={favorites[0]} {onplay} />{/if}
           {/if}
         </lazyvstack>
       </scrollview>

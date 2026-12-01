@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { nativeModule, type NativeTypes } from "@sveltenative/swiftui/native";
 import { forDirectPlayback, knownOriginal } from "./originals";
 import {
+  isVideoClipThumbnail,
   searchArtist as ytSearchArtist,
   ytGetCatalogPage,
   ytGetExplore,
@@ -63,6 +64,21 @@ async function catalogRequest<T>(api: SupabaseClient | null, path: string, signa
 export function searchTracks(api: SupabaseClient | null, query: string, signal: AbortSignal) {
   if (!catalogUrl) return ytSearchTracks(query, signal);
   return catalogRequest<Track[]>(api, `/catalog/search?q=${encodeURIComponent(query)}`, signal);
+}
+
+export function albumCover(url?: string | null) {
+  return url && !isVideoClipThumbnail(url) ? url : null;
+}
+
+const songTitle = (title: string) => title.replace(/\s*[(\[]official (?:music )?(?:video|audio)[)\]]/gi, "").trim();
+
+export async function findAlbumCover(api: SupabaseClient | null, track: Track, signal: AbortSignal) {
+  const title = songTitle(track.title), artist = track.artist?.trim();
+  if (!artist || !title) return null;
+  const songs = await searchTracks(api, `${artist} ${title}`, signal);
+  return albumCover(songs.find(song => albumCover(song.thumbnail) &&
+    song.artist?.trim().toLowerCase() === artist.toLowerCase() &&
+    songTitle(song.title).toLowerCase() === title.toLowerCase())?.thumbnail);
 }
 
 export async function searchArtist(api: SupabaseClient | null, query: string, signal: AbortSignal) {

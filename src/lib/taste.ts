@@ -1,7 +1,12 @@
 import type { CatalogItem } from "./catalog";
 import picks from "../catalog/artist-picks.json";
+import suggestions from "../catalog/onboarding-artists.json";
 
-export const seeds: CatalogItem[] = picks.map(({ artist }) => ({ ...artist, kind: "artist" }));
+export const minArtists = 5;
+export const seeds: CatalogItem[] = [
+  ...picks.map(({ artist }) => ({ ...artist, kind: "artist" as const })),
+  ...suggestions.map(artist => ({ ...artist, kind: "artist" as const })),
+];
 const neighbors: Record<string, string[]> = {
   "Jack Harlow": ["Kendrick Lamar", "Eminem"],
   Eminem: ["Kendrick Lamar", "Jack Harlow"],

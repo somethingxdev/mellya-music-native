@@ -2,19 +2,27 @@
   import type { SupabaseClient } from "@supabase/supabase-js";
   import { createQuery } from "@tanstack/svelte-query";
   import { env } from "@sveltenative/swiftui/env";
-  import { searchArtist, searchTracks, type CatalogItem, type Track } from "./lib/catalog";
+  import { getExplore, searchArtist, searchTracks, type CatalogItem, type Track } from "./lib/catalog";
+  import Detail from "./catalog/Detail.svelte";
+  import GenreShelf from "./catalog/GenreShelf.svelte";
   import { player } from "./lib/player.svelte";
   import Cover from "./catalog/Cover.svelte";
   import MusicShelf from "./catalog/MusicShelf.svelte";
   import { catalogColors, displayFont } from "./catalog/style";
 
-  let { api, onopen, onplay, onclose }: {
-    api: SupabaseClient | null; onopen: (item: CatalogItem) => void; onplay: (track: Track, queue: Track[]) => void;
-    onclose: () => void;
+  let { api, activeTab, onplay }: {
+    api: SupabaseClient | null; activeTab: boolean; onplay: (track: Track, queue: Track[]) => void;
   } = $props();
   const colors = $derived(catalogColors());
   let input = $state("");
-  let query = $state("");
+  let searching = $state(false);
+  let path = $state.raw<CatalogItem[]>([]);
+  function onopen(item: CatalogItem) { path = [...path, item]; }
+  const query = $derived(input.trim().length <= 150 ? input.trim() : "");
+  const browse = createQuery(() => ({
+    queryKey: ["explore"], enabled: activeTab && !searching && !input && !path.length,
+    queryFn: ({ signal }) => getExplore(api, signal),
+  }));
   const tracks = createQuery(() => ({
     queryKey: ["searchTracks", query], enabled: !!query,
     queryFn: ({ signal }) => searchTracks(api, query, signal),
@@ -23,16 +31,11 @@
     queryKey: ["searchArtist", query], enabled: !!query,
     queryFn: ({ signal }) => searchArtist(api, query, signal).then(result => result ?? null),
   }));
-  function submit() {
-    const text = input.trim();
-    if (text.length <= 150) query = text;
-  }
 </script>
 
-<navstack>
-  <screen title="Search" navbarbackground={colors.page}>
-    <toolbar placement="trailing"><btn onclick={onclose}>Done</btn></toolbar>
-    <searchable bind:value={input} prompt="Song or artist" placement="navigationBarDrawer" drawer="always" onsubmit={submit} />
+<navstack onpop={(depth) => path = path.slice(0, depth)}>
+  <screen title="Search" titledisplaymode="large" navbarbackground={colors.page}>
+    <searchable bind:value={input} bind:presented={searching} debounce={250} prompt="Songs and artists" placement="navigationBarDrawer" drawer="always" />
     <vstack spacing={0} background={colors.page} maxheight="infinity">
       <scrollview maxheight="infinity" indicators={false}>
         <lazyvstack alignment="leading" spacing={16}
@@ -40,7 +43,11 @@
           maxwidth="infinity" framealignment="leading">
           {#if input.trim().length > 150}
             <txt color="secondary">Use 150 characters or fewer.</txt>
-          {:else if !query}
+           {:else if !query && !searching && browse.data?.genres?.length}
+             {#each browse.data.genres as shelf (shelf.id)}
+               <GenreShelf {shelf} {onopen} />
+             {/each}
+           {:else if !query}
             <txt color="secondary">Search for songs or artists in the catalog.</txt>
           {:else}
             {#if artist.data}
@@ -77,4 +84,13 @@
       </scrollview>
     </vstack>
   </screen>
+  {#each path as item, depth (`${depth}:${item.kind}:${item.id}`)}
+    <screen title={item.title} titledisplaymode="inline" navbarbackground={colors.page}>
+      <scrollview maxheight="infinity" background={colors.page}>
+        <lazyvstack alignment="leading" spacing={28} padding={{ horizontal: env.viewportWidth >= 700 ? 32 : 20, top: 16, bottom: 40 }}>
+          <Detail {api} {item} {onopen} {onplay} currentId={player.current?.id} openingId={player.opening} playing={player.state?.playing ?? false} />
+        </lazyvstack>
+      </scrollview>
+    </screen>
+  {/each}
 </navstack>

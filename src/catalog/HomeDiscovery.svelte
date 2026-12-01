@@ -66,21 +66,6 @@
     {/each}
   </lazyvgrid>
 </vstack>
-<vstack alignment="leading" spacing={12}>
-  <txt font="title2" fontname={displayFont} a11ytraits="header">Popular artists</txt>
-  <scrollview axes="horizontal" indicators={false}>
-    <lazyhstack spacing={12}>
-      {#each picks as {artist} (artist.id)}
-        <btn variant="plain" onclick={() => onopen({...artist, kind: "artist"})} a11ylabel={`Open ${artist.title}`}>
-          <vstack alignment="leading" spacing={7} width={142}>
-            <Cover src={artist.thumbnail} size={142} height={180} radius={20} bordered={false} symbol="person.fill" />
-            <txt font="headline">{artist.title}</txt>
-          </vstack>
-        </btn>
-      {/each}
-    </lazyhstack>
-  </scrollview>
-</vstack>
 <vstack alignment="leading" spacing={12} maxwidth="infinity">
   <txt font="title2" fontname={displayFont} a11ytraits="header">Recently played</txt>
   {#if recent.length}

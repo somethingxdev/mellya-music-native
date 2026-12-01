@@ -48,6 +48,7 @@ jobs:
           export PLAYER_SCENES="$RUNNER_TEMP/player-scenes"
           node tests/snapshots/render.mjs "$PLAYER_SCENES"
           swift test --package-path tests/snapshots
+          swift tests/EqualizerCheck.swift ios/MellyaMusic/Media/demo-first.m4a
           swiftc ios/MellyaMusic/YouTubeAudio.swift tests/YouTubeAudioCheck.swift -o "$RUNNER_TEMP/check-audio"
           "$RUNNER_TEMP/check-audio"
           xcodebuild build \

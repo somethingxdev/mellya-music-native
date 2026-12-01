@@ -2,11 +2,13 @@
   import type { SupabaseClient } from "@supabase/supabase-js";
   import { env } from "@sveltenative/swiftui/env";
   import { playback, player } from "./lib/player.svelte";
-  import { canPlayTrack } from "./lib/catalog";
+  import { albumCover, canPlayTrack, findAlbumCover } from "./lib/catalog";
+  import { createQuery } from "@tanstack/svelte-query";
+  import { queryClient } from "./lib/queries";
   import LikeButton from "./catalog/LikeButton.svelte";
   import Cover from "./catalog/Cover.svelte";
   import Lyrics from "./Lyrics.svelte";
-  import { displayFont } from "./catalog/style";
+  import { displayFont, playerSurface } from "./catalog/style";
 
   let { api, userId }: { api: SupabaseClient | null; userId?: string } = $props();
   let showQueue = $state(false);
@@ -14,6 +16,16 @@
   let scrubValue = $state<number>();
   const queue = $derived(player.state);
   const current = $derived(player.current);
+  const originalCover = $derived(albumCover(current?.thumbnail));
+  const replacement = createQuery(() => {
+    const track = current;
+    return {
+      queryKey: ["albumCover", userId, track?.id, track?.artist, track?.title],
+      enabled: !!track?.artist && !originalCover && !track.id.startsWith("demo-"),
+      queryFn: ({ signal }) => findAlbumCover(api, track!, signal),
+    };
+  }, () => queryClient);
+  const cover = $derived(originalCover ?? replacement.data);
   const index = $derived(queue?.index ?? -1);
   const next = $derived(queue?.tracks[index + 1]);
   const duration = $derived(queue?.duration ?? 0);
@@ -34,6 +46,21 @@
 {/snippet}
 
 <scrollview indicators={false} maxheight="infinity" maxwidth="infinity" testid="expanded-player">
+  <background>
+    <zstack maxwidth="infinity" maxheight="infinity" clipped hittestable={false} a11yhidden>
+      <zstack maxwidth="infinity" maxheight="infinity" scale={1.18}
+        phases={queue?.playing && !env.reduceMotion ? [
+            { x: -12, rotation: -3, animation: { type: "easeInOut", duration: 7200 } },
+            { x: 12, rotation: 3, animation: { type: "easeInOut", duration: 7200 } },
+          ] : undefined}>
+        <rectangle fill={{ linear: ["#34464b", "#302d42", playerSurface], start: "topLeading", end: "bottomTrailing" }} />
+        {#if cover}
+          <cachedcover src={cover} maxwidth="infinity" maxheight="infinity" blur={48} opacity={0.42} />
+        {/if}
+      </zstack>
+      <rectangle fill={{ linear: ["#00000022", "#000000aa"], start: "top", end: "bottom" }} />
+    </zstack>
+  </background>
   {#if showQueue}
     <lazyvstack alignment="leading" spacing={8} padding={{ horizontal: 20, bottom: 20 }} maxwidth="infinity">
       <hstack maxwidth="infinity">
@@ -65,12 +92,12 @@
     </lazyvstack>
   {:else}
     <vstack spacing={0} maxwidth="infinity" padding={{ top: 10, bottom: 16 }}>
-      <Cover src={current?.thumbnail} size={artwork} radius={16} bordered={false} dark symbol="opticaldisc" />
-      <vstack spacing={0} {width} padding={{ top: Math.min(64, env.viewportHeight * 0.067) }}>
-        <hstack spacing={8} maxwidth="infinity">
-          <vstack alignment="leading" spacing={3} maxwidth="infinity" framealignment="leading">
+      <Cover src={cover} size={artwork} radius={16} bordered={false} dark symbol="opticaldisc" />
+      <vstack spacing={0} {width} padding={{ top: 28 }}>
+        <hstack spacing={8} maxwidth="infinity" padding={{ bottom: 14 }}>
+          <vstack alignment="leading" spacing={7} maxwidth="infinity" framealignment="leading">
             <txt font="title2" fontname={displayFont} color="white" lines={2} a11ytraits="header">
-              {current?.title ?? "Nothing playing"}
+              {current?.title ?? ""}
             </txt>
             {#if current?.artist}<txt font="subheadline" color="#bab9b7" lines={2}>{current.artist}</txt>{/if}
           </vstack>
@@ -80,9 +107,16 @@
         </hstack>
         {#if player.error || queue?.error}<txt color="red" font="footnote">{player.error || queue?.error}</txt>{/if}
         {#if duration > 0 && current}
-          <slider min={0} max={duration} value={position} controlsize="small" tint="white" maxwidth="infinity"
-            a11ylabel="Playback position" oninput={(value) => (scrubValue = value)}
-            onchange={(value) => { scrubValue = undefined; void player.command(() => playback.seek(value)); }} />
+          {@const filled = Math.max(0, width - 10) * Math.max(0, Math.min(1, position / duration))}
+          <zstack alignment="leading" height={44} {width}>
+            <zstack alignment="leading" {width} height={3} radius={1.5} background="#ffffff47" a11yhidden>
+              <rectangle fill="white" width={filled + 5} height={3} radius={1.5} />
+            </zstack>
+            <rectangle fill="white" width={10} height={10} radius={5} offset={{ x: filled, y: 0 }} a11yhidden />
+            <slider min={0} max={duration} value={position} height={44} opacity={0.02} maxwidth="infinity"
+              a11ylabel="Playback position" a11yvalue={`${time(position)} / ${time(duration)}`} oninput={(value) => (scrubValue = value)}
+              onchange={(value) => { scrubValue = undefined; void player.command(() => playback.seek(value)); }} />
+          </zstack>
         {:else if current}
           <progressview />
         {:else}
@@ -111,10 +145,15 @@
           <txt font="caption" design="monospaced" color="#bab9b7" maxwidth="infinity" framealignment="trailing">−{time(duration - position)}</txt>
         </hstack>
         {#if current?.artist && !current.id.startsWith("demo-")}
-          <btn variant="plain" minheight={44} onclick={() => showLyrics = !showLyrics}>{showLyrics ? "Hide lyrics" : "Show lyrics"}</btn>
-          {#if showLyrics}{#key current.id}<Lyrics />{/key}{/if}
+          <btn variant="plain" minheight={44} onclick={() => showLyrics = true}>Show lyrics</btn>
         {/if}
       </vstack>
     </vstack>
   {/if}
 </scrollview>
+{#if showLyrics && current?.artist && !current.id.startsWith("demo-")}
+  <fullscreencover presentationbackground={playerSurface} colorscheme="dark" tint="white"
+    onpresentedchange={(open) => showLyrics = open}>
+    {#key current.id}<Lyrics onclose={() => showLyrics = false} />{/key}
+  </fullscreencover>
+{/if}

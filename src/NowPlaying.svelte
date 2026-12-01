@@ -1,254 +1,114 @@
 <script lang="ts">
   import type { SupabaseClient } from "@supabase/supabase-js";
-  import { env } from "swiftui-svelte/env";
+  import { env } from "@sveltenative/swiftui/env";
   import { playback, player } from "./lib/player.svelte";
   import { canPlayTrack } from "./lib/catalog";
   import LikeButton from "./catalog/LikeButton.svelte";
   import Cover from "./catalog/Cover.svelte";
-  import { coverRadius, darkColors as colors, displayFont } from "./catalog/style";
+  import { displayFont } from "./catalog/style";
 
-  let { api, userId, onclose }: { api: SupabaseClient | null; userId?: string; onclose: () => void } = $props();
-
-  const playbackState = $derived(player.state);
-  const problem = $derived(player.error);
-  let scrubbing = $state(false);
-  let scrubValue = $state(0);
+  let { api, userId }: { api: SupabaseClient | null; userId?: string } = $props();
   let showQueue = $state(false);
-
-  const currentIndex = $derived(playbackState?.index ?? -1);
-  const current = $derived(playbackState?.tracks[currentIndex]);
-  const nextTrack = $derived(
-    currentIndex >= 0 ? playbackState?.tracks[currentIndex + 1] : undefined,
-  );
-  const playing = $derived(playbackState?.playing ?? false);
-  const canAdvance = $derived(
-    !!playbackState && currentIndex + 1 < playbackState.tracks.length,
-  );
-  const canGoBack = $derived(
-    !!playbackState && currentIndex >= 0 && playbackState.tracks.length > 0,
-  );
-  const duration = $derived(playbackState?.duration ?? 0);
-  const displayPosition = $derived(
-    scrubbing
-      ? scrubValue
-      : Math.min(playbackState?.position ?? 0, duration > 0 ? duration : Number.MAX_SAFE_INTEGER),
-  );
-  // Leave room for the track title and playback controls on short screens.
-  const contentWidth = $derived(Math.min(420, env.viewportWidth - 40));
-  const artSize = $derived(Math.min(contentWidth, Math.max(160, env.viewportHeight - 456)));
-
-  function run(action: () => Promise<void>) {
-    return player.command(action);
-  }
-
-  function formatTime(seconds: number) {
+  let scrubValue = $state<number>();
+  const queue = $derived(player.state);
+  const current = $derived(player.current);
+  const index = $derived(queue?.index ?? -1);
+  const next = $derived(queue?.tracks[index + 1]);
+  const duration = $derived(queue?.duration ?? 0);
+  const position = $derived(scrubValue ?? Math.min(duration, queue?.position ?? 0));
+  const width = $derived(Math.min(460, Math.max(0, env.viewportWidth - 40)));
+  const artwork = $derived(Math.min(width, env.viewportWidth * 0.81, Math.max(140, env.viewportHeight * 0.40)));
+  function time(seconds: number) {
     const whole = Math.max(0, Math.floor(seconds));
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
   }
 </script>
 
-<vstack colorscheme="dark" spacing={0} maxwidth="infinity" maxheight="infinity"
-  background={colors.page} tint={colors.accent}>
-    <hstack spacing={12} padding={{ horizontal: 20, top: 18, bottom: 8 }} maxwidth="infinity">
-      <btn variant="plain" width={44} height={44}
-        pressed={{ opacity: 0.72 }} onclick={onclose} a11ylabel="Close player">
-        <sfsymbol name="chevron.down" size={18} weight="semibold" color={colors.foreground} a11yhidden />
-      </btn>
-      <spacer />
-      <txt font="subheadline" weight="semibold" color={colors.foreground} a11ytraits="header">
-        {showQueue ? "Up Next" : "Now Playing"}
-      </txt>
-      <spacer />
-      <btn
-        variant="plain"
-        width={44}
-        height={44}
-        pressed={{ opacity: 0.72 }}
-        onclick={() => (showQueue = !showQueue)}
-        a11ylabel={showQueue ? "Show player" : "Show queue"}
-      >
-        <sfsymbol
-          name={showQueue ? "music.note" : "list.bullet"}
-          size={18}
-          weight="semibold"
-          color={showQueue ? colors.accent : colors.foreground}
-          a11yhidden
-        />
-      </btn>
-    </hstack>
+{#snippet control(label: string, symbol: string, size: number, action: () => void, disabled = false)}
+  <btn variant="plain" width={size > 40 ? 68 : 44} height={size > 40 ? 68 : 44}
+    {disabled} onclick={action} a11ylabel={label} pressed={{ opacity: 0.65 }}>
+    <sfsymbol name={symbol} {size} color="white" a11yhidden />
+  </btn>
+{/snippet}
 
-    {#if showQueue}
-      <scrollview maxheight="infinity" indicators={false}>
-        <vstack alignment="leading" spacing={4} padding={{ horizontal: 16, top: 8, bottom: 32 }} maxwidth="infinity">
-          {#each playbackState?.tracks ?? [] as track, index (`${index}:${track.id}`)}
-            {@const active = index === currentIndex}
-            <btn
-              variant="plain"
-              onclick={() => {
-                void run(() => playback.play(index));
-                showQueue = false;
-              }}
-              a11ylabel={`Play ${track.title}${track.artist ? `, ${track.artist}` : ""}`}
-              a11ytraits={active ? "selected" : undefined}
-            >
-              <hstack
-                spacing={12}
-                padding={{ horizontal: 12, vertical: 8 }}
-                pressed={{ opacity: 0.72 }}
-                maxwidth="infinity"
-                framealignment="leading"
-              >
-                <Cover src={track.thumbnail} size={46} />
-                <vstack alignment="leading" spacing={2} maxwidth="infinity" framealignment="leading">
-                  <txt
-                    font="subheadline"
-                    weight="semibold"
-                    color={active ? colors.accent : colors.foreground}
-                    lines={1}
-                  >{track.title}</txt>
-                  {#if track.artist}
-                    <txt font="footnote" color={colors.caption} lines={1}>
-                      {track.artist}
-                    </txt>
-                  {/if}
-                </vstack>
-                {#if active}
-                  <sfsymbol
-                    name={playing ? "waveform" : "pause.fill"}
-                    size={16}
-                    color={colors.accent}
-                    effect={playing ? "variableColor" : undefined}
-                    a11yhidden
-                  />
-                {:else if track.duration > 0}
-                  <txt font="caption" design="monospaced" color={colors.caption}>
-                    {formatTime(track.duration)}
-                  </txt>
-                {/if}
-              </hstack>
-            </btn>
-          {:else}
-            <txt color={colors.caption} padding={16}>The queue is empty.</txt>
-          {/each}
-          <btn disabled={!playbackState?.tracks.length && !player.opening} onclick={() => run(() => playback.clear())}>Clear queue</btn>
-          <btn onclick={() => run(() => playback.reset())}>Load demo tones</btn>
-        </vstack>
-      </scrollview>
-    {:else}
-      <scrollview maxheight="infinity" indicators={false}>
-        <vstack
-          alignment="center"
-          spacing={20}
-          padding={{ horizontal: 20, top: 12, bottom: 24 }}
-          maxwidth="infinity"
-        >
-          <Cover src={current?.thumbnail} size={artSize} radius={coverRadius} symbol="waveform" />
-
-          <vstack alignment="leading" spacing={4} width={contentWidth} framealignment="leading">
-            <txt font="title" fontname={displayFont} color={colors.foreground} lines={2}>
+<scrollview indicators={false} maxheight="infinity" maxwidth="infinity" testid="expanded-player">
+  {#if showQueue}
+    <lazyvstack alignment="leading" spacing={8} padding={{ horizontal: 20, bottom: 20 }} maxwidth="infinity">
+      <hstack maxwidth="infinity">
+        <txt font="title2" fontname={displayFont} color="white" a11ytraits="header">Up Next</txt>
+        <spacer />
+        {@render control("Show player", "xmark", 16, () => { showQueue = false; })}
+      </hstack>
+      {#each queue?.tracks ?? [] as track, i (`${i}:${track.id}`)}
+        <btn variant="plain" a11ylabel={`Play ${track.title}`} a11ytraits={i === index ? "selected" : undefined}
+          onclick={() => { void player.command(() => playback.play(i)); showQueue = false; }}>
+          <hstack spacing={12} minheight={52} maxwidth="infinity">
+            <Cover src={track.thumbnail} size={44} radius={8} bordered={false} dark />
+            <vstack alignment="leading" spacing={2} maxwidth="infinity" framealignment="leading">
+              <txt font="subheadline" color="white" weight="semibold" lines={2}>{track.title}</txt>
+              {#if track.artist}<txt font="caption" color="#bab9b7" lines={1}>{track.artist}</txt>{/if}
+            </vstack>
+            {#if i === index}
+              <sfsymbol name={queue?.playing ? "waveform" : "pause.fill"} size={16} color="white" a11yhidden />
+            {:else if track.duration > 0}
+              <txt font="caption" color="#bab9b7">{time(track.duration)}</txt>
+            {/if}
+          </hstack>
+        </btn>
+      {:else}
+        <txt color="#bab9b7">The queue is empty.</txt>
+      {/each}
+      <btn disabled={!queue?.tracks.length && !player.opening} onclick={() => player.command(() => playback.clear())}>Clear queue</btn>
+      <btn onclick={() => player.command(() => playback.reset())}>Load demo tones</btn>
+    </lazyvstack>
+  {:else}
+    <vstack spacing={0} maxwidth="infinity" padding={{ top: 10, bottom: 16 }}>
+      <Cover src={current?.thumbnail} size={artwork} radius={16} bordered={false} dark symbol="opticaldisc" />
+      <vstack spacing={0} {width} padding={{ top: Math.min(64, env.viewportHeight * 0.067) }}>
+        <hstack spacing={8} maxwidth="infinity">
+          <vstack alignment="leading" spacing={3} maxwidth="infinity" framealignment="leading">
+            <txt font="title2" fontname={displayFont} color="white" lines={2} a11ytraits="header">
               {current?.title ?? "Nothing playing"}
             </txt>
-            {#if current?.artist}
-              <txt font="body" color={colors.caption} lines={1}>
-                {current.artist}
-              </txt>
-            {/if}
+            {#if current?.artist}<txt font="subheadline" color="#bab9b7" lines={2}>{current.artist}</txt>{/if}
           </vstack>
-
           {#if api && userId && current && !current.id.startsWith("demo-") && canPlayTrack(current)}
             {#key `${userId}:${current.id}`}<LikeButton {api} {userId} track={current} />{/key}
           {/if}
-          {#if problem || playbackState?.error}
-            <txt font="footnote" color="red" width={contentWidth} framealignment="leading">
-              {problem || playbackState?.error}
-            </txt>
-          {/if}
-
-          <vstack spacing={4} width={contentWidth}>
-            {#if current && duration > 0}
-              <slider
-                min={0}
-                max={duration}
-                value={displayPosition}
-                a11ylabel="Playback position"
-                oninput={(value) => {
-                  scrubbing = true;
-                  scrubValue = value;
-                }}
-                onchange={(value) => {
-                  scrubbing = false;
-                  void run(() => playback.seek(value));
-                }}
-              />
-              <hstack maxwidth="infinity">
-                <txt font="caption" design="monospaced" color={colors.caption}>
-                  {formatTime(displayPosition)}
-                </txt>
-                <spacer />
-                <txt font="caption" design="monospaced" color={colors.caption}>
-                  {formatTime(duration)}
-                </txt>
-              </hstack>
-            {:else if current}
-              <progressview />
-            {/if}
+        </hstack>
+        {#if player.error || queue?.error}<txt color="red" font="footnote">{player.error || queue?.error}</txt>{/if}
+        {#if duration > 0 && current}
+          <slider min={0} max={duration} value={position} controlsize="small" tint="white" maxwidth="infinity"
+            a11ylabel="Playback position" oninput={(value) => (scrubValue = value)}
+            onchange={(value) => { scrubValue = undefined; void player.command(() => playback.seek(value)); }} />
+        {:else if current}
+          <progressview />
+        {:else}
+          <vstack maxwidth="infinity" padding={{ vertical: 16 }} a11yhidden>
+            <rectangle fill="#444443" height={2} maxwidth="infinity" />
           </vstack>
-
-          <hstack spacing={30} alignment="center">
-            <btn
-              variant="plain"
-              width={52}
-              height={52}
-              disabled={!canGoBack}
-              pressed={{ scale: 0.88, opacity: 0.72 }}
-              onclick={() => run(() => playback.previous())}
-              a11ylabel="Previous track"
-            >
-              <sfsymbol name="backward.end.fill" size={25} color={colors.foreground} a11yhidden />
-            </btn>
-
-            <btn
-              variant="plain"
-              width={76}
-              height={76}
-              disabled={!playbackState?.tracks.length}
-              pressed={{ scale: 0.9, opacity: 0.78 }}
-              onclick={() => run(() => playback.toggle())}
-              a11ylabel={playing ? "Pause" : "Play"}
-            >
-              <sfsymbol
-                name={playing ? "pause.circle.fill" : "play.circle.fill"}
-                size={72}
-                color={colors.foreground}
-                a11yhidden
-              />
-            </btn>
-
-            <btn
-              variant="plain"
-              width={52}
-              height={52}
-              disabled={!canAdvance}
-              pressed={{ scale: 0.88, opacity: 0.72 }}
-              onclick={() => run(() => playback.next())}
-              a11ylabel="Next track"
-            >
-              <sfsymbol name="forward.end.fill" size={25} color={colors.foreground} a11yhidden />
-            </btn>
-          </hstack>
-
-          {#if nextTrack}
-            <btn variant="plain" minheight={44} maxwidth={contentWidth} pressed={{ opacity: 0.72 }}
-              onclick={() => (showQueue = true)} a11ylabel={`Up next: ${nextTrack.title}`}>
-              <hstack spacing={6}>
-                <sfsymbol name="text.line.first.and.arrowtriangle.forward" size={12} color={colors.caption} a11yhidden />
-                <txt font="footnote" color={colors.caption} lines={1}>
-                  {playbackState?.prepared ? "Queued: " : "Up next: "}{nextTrack.title}
-                </txt>
-              </hstack>
-            </btn>
-          {/if}
-        </vstack>
-      </scrollview>
-    {/if}
-</vstack>
+        {/if}
+        <hstack spacing={0} maxwidth="infinity" padding={{ vertical: 8 }}>
+          {@render control("Show queue", "list.bullet", 18, () => { showQueue = true; })}
+          <spacer />
+          {@render control("Previous track", "backward.end.fill", 22, () => player.command(() => playback.previous()), index < 0)}
+          <spacer />
+          {@render control(queue?.playing ? "Pause" : "Play", queue?.playing ? "pause.circle.fill" : "play.circle.fill",
+            62, () => player.command(() => playback.toggle()), !queue?.tracks.length)}
+          <spacer />
+          {@render control("Next track", "forward.end.fill", 22, () => player.command(() => playback.next()), !next)}
+          <spacer />
+          <btn variant="plain" width={44} height={44} onclick={() => player.command(() => playback.toggleRepeat())}
+            a11ylabel={queue?.repeatQueue ? "Turn repeat queue off" : "Repeat queue"} a11ytraits={queue?.repeatQueue ? "selected" : undefined}>
+            <sfsymbol name={queue?.repeatQueue ? "repeat.circle.fill" : "repeat"} size={20} color="white" a11yhidden />
+          </btn>
+        </hstack>
+        <hstack spacing={0} maxwidth="infinity" padding={{ top: 8 }}>
+          <txt font="caption" design="monospaced" color="#bab9b7" maxwidth="infinity" framealignment="leading">{time(position)}</txt>
+          <airplaypicker width={44} height={44} a11ylabel="Choose audio output" />
+          <txt font="caption" design="monospaced" color="#bab9b7" maxwidth="infinity" framealignment="trailing">−{time(duration - position)}</txt>
+        </hstack>
+      </vstack>
+    </vstack>
+  {/if}
+</scrollview>

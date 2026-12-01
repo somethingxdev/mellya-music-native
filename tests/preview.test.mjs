@@ -2,6 +2,32 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadModule } from "./module.mjs";
 
+test("repeat queue wraps after the last demo tone only while enabled", async () => {
+  const { PreviewPlayback } = await loadModule("../preview/playback.ts", {});
+  const player = new PreviewPlayback(() => {});
+  const original = globalThis.Audio;
+  let audio;
+  globalThis.Audio = function () {
+    audio = { async play() {}, pause() {}, load() {}, removeAttribute() {} };
+    return audio;
+  };
+  try {
+    player.call("reset", []);
+    player.call("toggleRepeat", []);
+    player.call("play", [1]);
+    audio.onended();
+    assert.equal(player.call("snapshot", []).index, 0);
+    player.call("toggleRepeat", []);
+    player.call("next", []);
+    await Promise.resolve();
+    audio.onended();
+    assert.equal(player.call("snapshot", []).playing, false);
+  } finally {
+    if (original) globalThis.Audio = original;
+    else delete globalThis.Audio;
+  }
+});
+
 test("history counts playback once, ignores seeks and keeps a late source paused", async () => {
   const { PreviewPlayback } = await loadModule("../preview/playback.ts", {});
   const events = [];

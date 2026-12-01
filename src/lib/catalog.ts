@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { nativeModule, type NativeTypes } from "swiftui-svelte/native";
+import { nativeModule, type NativeTypes } from "@sveltenative/swiftui/native";
 import {
+  searchArtist as ytSearchArtist,
   ytGetCatalogPage,
   ytGetExplore,
   ytGetFeedPage,
@@ -61,6 +62,14 @@ async function catalogRequest<T>(api: SupabaseClient | null, path: string, signa
 export function searchTracks(api: SupabaseClient | null, query: string, signal: AbortSignal) {
   if (!catalogUrl) return ytSearchTracks(query, signal);
   return catalogRequest<Track[]>(api, `/catalog/search?q=${encodeURIComponent(query)}`, signal);
+}
+
+export async function searchArtist(api: SupabaseClient | null, query: string, signal: AbortSignal) {
+  if (!catalogUrl) return ytSearchArtist(query, signal);
+  const { artist } = await catalogRequest<{ artist: CatalogItem | null }>(
+    api, `/catalog/search/artist?q=${encodeURIComponent(query)}`, signal,
+  );
+  return artist ?? undefined;
 }
 
 export function getExplore(api: SupabaseClient | null, signal: AbortSignal) {

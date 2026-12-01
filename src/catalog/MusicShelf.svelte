@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { env } from "swiftui-svelte/env";
+  import { env } from "@sveltenative/swiftui/env";
   import type { CatalogItem, Shelf, Track } from "../lib/catalog";
   import Cover from "./Cover.svelte";
   import { catalogColors, coverRadius, displayFont } from "./style";
 
-  let { shelf, onopen, onplay, currentId, openingId, playing = false, limit = 9 }: {
+  let { shelf, onopen, onplay, currentId, openingId, playing = false, limit = 9, ranked = false }: {
     shelf: Shelf;
     onopen: (item: CatalogItem) => void;
     onplay?: (track: Track, queue: Track[]) => void;
@@ -12,6 +12,7 @@
     openingId?: string;
     playing?: boolean;
     limit?: number;
+    ranked?: boolean;
   } = $props();
 
   let expanded = $state(false);
@@ -60,13 +61,14 @@
   {/if}
   {#if tracks.length}
     <lazyvgrid {columns} spacing={0}>
-      {#each tracks as track (track.id)}
+      {#each tracks as track, index (track.id)}
         {@const current = track.id === currentId}
         <btn variant="plain" onclick={() => onplay?.(track, shelf.tracks)}
           a11ytraits={current ? "selected" : undefined}
-          a11ylabel={`${current && playing ? "Open player for" : "Play"} ${track.title}${track.artist ? `, ${track.artist}` : ""}`}>
+          a11ylabel={`Play ${track.title}${track.artist ? `, ${track.artist}` : ""}`}>
           <hstack spacing={12} padding={{ trailing: 8, vertical: 6 }} maxwidth="infinity"
             framealignment="leading" pressed={{ opacity: 0.72 }}>
+            {#if ranked}<txt font="caption" design="monospaced" color={colors.caption} width={22}>{String(index + 1).padStart(2, "0")}</txt>{/if}
             <Cover src={track.thumbnail} size={48} />
             <vstack alignment="leading" spacing={2} maxwidth="infinity" framealignment="leading">
               <txt font="subheadline" weight="semibold" lines={2}>{track.title}</txt>

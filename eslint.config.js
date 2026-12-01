@@ -1,10 +1,10 @@
 import svelte from "eslint-plugin-svelte";
-import { swiftuiSvelte } from "swiftui-svelte/eslint";
+import { svelteNative } from "@sveltenative/swiftui/eslint";
 import ts from "typescript-eslint";
 import svelteConfig from "./svelte.config.js";
 
 export default ts.config(
-  { ignores: ["ios/", ".swiftui-svelte/"] },
+  { ignores: ["ios/", ".sveltenative/"] },
   ...ts.configs.recommended,
   ...svelte.configs.recommended,
   {
@@ -17,5 +17,5 @@ export default ts.config(
       },
     },
   },
-  ...swiftuiSvelte.map((config) => ({ ...config, files: ["src/**/*"] })),
+  ...svelteNative.map((config) => ({ ...config, files: ["src/**/*"] })),
 );

@@ -15,7 +15,7 @@ test("Liked and History use account-scoped reads and writes compatible with the 
     } },
   });
   const library = await loadModule("../src/lib/library.ts", {
-    "@supabase/supabase-js": { createClient }, "swiftui-svelte/native": { secureStorage: {} },
+    "@supabase/supabase-js": { createClient }, "@sveltenative/swiftui/native": { secureStorage: {} },
   });
   const [entry] = await library.libraryPage(api, "alice", "history", 0, new AbortController().signal);
   assert.equal(entry.key, 23);

@@ -1,13 +1,18 @@
 # Mellya Music Native
 
 A separate iOS client for Mellya. Svelte drives native SwiftUI views through
-[swiftui-svelte](https://github.com/firatciftci/swiftui-svelte); there is no WebView.
+[Svelte Native](https://github.com/sveltenative/sveltenative); there is no WebView.
 
-Home opens on launch and loads the YouTube Music catalog directly from the
-device via InnerTube (`src/lib/youtube.ts`), with no backend server required.
-Browse moods and genres, charts, new releases, and YouTube Music shelves, search
-tracks, or replay music from Liked and History. Now Playing holds playback controls
-and the queue. `AVQueuePlayer` handles lock-screen controls and background audio.
+Home opens with curated mixes, artists and recently played tracks. Open the **Explore**
+tab to load live moods, genres, charts and YouTube Music shelves. Search
+songs or artists from Home or the Search tab. By default the device connects
+directly via InnerTube (`src/lib/youtube.ts`), with no backend server required.
+On iOS 26 and later the mini-player sits above the tabs and folds between the
+active tab and Search as you scroll down. Scroll up to restore the full bar.
+Tap the mini-player to expand Now Playing. Tap the
+handle or swipe it down to return to the same catalog screen. The expanded player
+holds playback controls, the AirPlay output picker and the queue.
+`AVQueuePlayer` handles lock-screen controls and background audio.
 
 The native queue opens a YouTube Music visitor session on the device, requests
 the selected video ID, and plays its audio-only AAC URL with the same user agent.
@@ -60,9 +65,9 @@ YouTube Music playback work without any variables. Optionally set
 ## Framework version
 
 Both the JS package and the Xcode Swift package use upstream revision
-[`00f850d`](https://github.com/firatciftci/swiftui-svelte/tree/00f850d1fc51004779dadd160aeed77323cafc52).
-The JS package is bundled as a local npm archive in `vendor/` because the features
-used by the current template are not available in the published `0.2.0`.
+[`36bed45`](https://github.com/sveltenative/sveltenative/tree/36bed4526bb5095bbd85d1d24b0d45d6320c8237).
+The JS package and CLI are bundled as local npm archives in `vendor/` because the
+renamed `@sveltenative/*` packages have not been published to npm yet.
 When updating the renderer, update both dependencies together.
 
 ## Playback smoke check on iPhone
@@ -80,6 +85,11 @@ Run `npm test` for catalog-to-native routing checks; the CI iOS job builds the S
 2. Start the first tone again and lock the screen before `0:09`. Listen for the
    second, higher tone after the first ends. After the second ends, playback should stop.
 3. Unlock the phone, replay a tone, and check pause/resume, Next, and Clear queue.
+4. Interrupt a playing track with a call. On ending the call, check that playback
+   resumes when iOS recommends it. Repeat with playback already paused, or disconnect
+   headphones during the call: the track must stay paused.
+5. In Now Playing, use the audio output picker to select an AirPlay receiver and
+   switch back to the phone. Check that the selected track and queue stay the same.
 
 The app declares the background audio mode, but the locked-screen scenario needs
 a physical iPhone.
@@ -112,6 +122,7 @@ expire and are kept in that process's memory.
 The genre mascots are served from the Pocketmusic checkout under `/art/genres/*`.
 
 For a streaming smoke check, sign in and reopen the app. Home should load
-without a search. Open a genre and an album, tap a song, and check that the mini
-player appears and the audio plays past the first minute. Search for a song or
+without a search. Open **Explore**, then a genre and an album, tap a song,
+and collapse the player. Check that the mini-player shows the same track and
+the audio plays past the first minute. Search for a song or
 tap a track in Liked or History to check that it opens Now Playing.

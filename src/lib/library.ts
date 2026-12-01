@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { secureStorage } from "swiftui-svelte/native";
+import { secureStorage } from "@sveltenative/swiftui/native";
 import type { Track } from "./catalog";
 
 const url = import.meta.env.VITE_SUPABASE_URL;

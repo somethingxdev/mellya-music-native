@@ -72,13 +72,9 @@ export default defineConfig({
   resolve: {
     conditions: ["svelte-custom-renderer", "browser"],
     alias: [
-      { find: /^svelte-sonner$/, replacement: "swiftui-svelte/sonner" },
-      { find: /^mode-watcher$/, replacement: "swiftui-svelte/mode-watcher" },
+      { find: /^svelte-sonner$/, replacement: "@sveltenative/swiftui/sonner" },
+      { find: /^mode-watcher$/, replacement: "@sveltenative/swiftui/mode-watcher" },
     ],
-  },
-  define: {
-    __SWIFTUI_SVELTE_DEV__: JSON.stringify(true),
-    __SWIFTUI_SVELTE_VERSION__: JSON.stringify("preview"),
   },
   server: {
     open: "/preview/",

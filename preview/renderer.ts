@@ -131,6 +131,7 @@ function applyFrameAndStyle(el: HTMLElement, node: MirrorNode, fontScale: number
     el.style.height = "100%";
   } else if (typeof maxHeight === "number") {
     el.style.maxHeight = `${maxHeight}px`;
+    el.dataset.heightFrame = String(node.id);
   }
 
   if (attrs.get("colorscheme") === "dark") {
@@ -153,6 +154,14 @@ function applyFrameAndStyle(el: HTMLElement, node: MirrorNode, fontScale: number
 
   const radius = attrs.get("radius");
   if (typeof radius === "number") el.style.borderRadius = `${radius}px`;
+  const clip = attrs.get("clipshape");
+  if (clip && typeof clip === "object" && "bottomLeading" in clip) {
+    const corners = clip as Record<string, number>;
+    el.style.borderRadius = ["topLeading", "topTrailing", "bottomTrailing", "bottomLeading"]
+      .map(key => `${corners[key] ?? 0}px`).join(" ");
+    el.style.overflow = "hidden";
+  }
+  if (attrs.get("hittestable") === false) el.inert = true;
 
   if (isTruthyAttr(attrs.get("clipped"))) el.style.overflow = "hidden";
 
@@ -376,6 +385,9 @@ function renderSFSymbol(name: string, sizePx: number, color?: string): SVGSVGEle
     case "clock":
       path("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-15v6l4 2");
       break;
+    case "safari":
+      path("M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm4-14-2.5 5.5L8 16l2.5-5.5Z");
+      break;
     case "house":
       path("M2.8 11.4 12 3.6l9.2 7.8M5.5 9.2v10.2h5v-5.6h3v5.6h5V9.2");
       break;
@@ -458,6 +470,22 @@ function renderSFSymbol(name: string, sizePx: number, color?: string): SVGSVGEle
       circle(4.3, 17.6, 1.35);
       path("M8.6 6.4h11.2M8.6 12h11.2M8.6 17.6h11.2", "none", "currentColor", 2.1);
       break;
+    case "airplayaudio":
+      path("M9 16a5 5 0 1 1 6 0M6.5 18.5a8.5 8.5 0 1 1 11 0");
+      path("m12 13-4 7h8z", "currentColor");
+      break;
+    case "repeat":
+    case "repeat.circle.fill":
+      path("M4 10V8a2 2 0 0 1 2-2h13m-3-3 3 3-3 3M20 14v2a2 2 0 0 1-2 2H5m3 3-3-3 3-3");
+      break;
+    case "opticaldisc":
+      path("M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-7a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z");
+      break;
+    case "plus.circle":
+    case "checkmark.circle.fill":
+      path("M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z");
+      path(name === "plus.circle" ? "M7 12h10M12 7v10" : "m7 12 3 3 7-7");
+      break;
     case "backward.fill":
       path("M11.6 12.6 19.6 17.1c.7.4 1.5-.1 1.5-.9V7.8c0-.8-.8-1.3-1.5-.9l-8 4.5c-.6.35-.6.85 0 1.2Z", "currentColor", "currentColor", 0.9);
       path("M2.8 12.6 10.8 17.1c.7.4 1.5-.1 1.5-.9V7.8c0-.8-.8-1.3-1.5-.9l-8 4.5c-.6.35-.6.85 0 1.2Z", "currentColor", "currentColor", 0.9);
@@ -517,6 +545,7 @@ function flattenChildren(node: MirrorNode): MirrorNode[] {
 }
 
 export class PreviewRenderer {
+  private compactTabs = false;
   private container: HTMLElement;
   private scrollPositions = new Map<number, { top: number; left: number }>();
   private appearedIds = new Set<number>();
@@ -545,10 +574,10 @@ export class PreviewRenderer {
     );
   }
 
-  render(root: MirrorNode | null, fontScale: number) {
+  render(root: MirrorNode | null, fontScale: number, duration?: number) {
     // Replacing a range input during a drag loses the pointer and its final change.
     if (this.draggingSlider) {
-      this.afterDrag = () => this.render(root, fontScale);
+      this.afterDrag = () => this.render(root, fontScale, duration);
       return;
     }
     this.fontScale = fontScale;
@@ -559,6 +588,12 @@ export class PreviewRenderer {
     const selStart = active?.selectionStart ?? null;
     const selEnd = active?.selectionEnd ?? null;
 
+    const heightFrames = new Map<string, number>();
+    if (duration && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const el of this.container.querySelectorAll<HTMLElement>("[data-height-frame]")) {
+        heightFrames.set(el.dataset.heightFrame!, el.offsetHeight);
+      }
+    }
     this.saveScrollPositions();
     this.observer.disconnect();
     this.container.innerHTML = "";
@@ -570,6 +605,12 @@ export class PreviewRenderer {
     }
 
     this.restoreScrollPositions();
+    for (const [id, from] of heightFrames) {
+      const el = this.container.querySelector<HTMLElement>(`[data-height-frame="${id}"]`);
+      if (!el || el.offsetHeight === from) continue;
+      const frames = [from, el.offsetHeight].map(h => ({ minHeight: `${h}px`, maxHeight: `${h}px` }));
+      el.animate(frames, { duration, easing: "ease-in-out" });
+    }
 
     if (activeInputId) {
       const restored = this.container.querySelector<HTMLInputElement>(
@@ -684,6 +725,14 @@ export class PreviewRenderer {
         return this.renderTextField(node, node.name === "securefield");
       case "slider":
         return this.renderSlider(node);
+      case "airplaypicker": {
+        const el = this.renderGenericContainer(node, "sw-airplay");
+        el.title = "AirPlay is available on iPhone";
+        el.setAttribute("role", "img");
+        el.setAttribute("aria-label", el.title);
+        el.appendChild(renderSFSymbol("airplayaudio", 21, "white"));
+        return el;
+      }
       case "progressview":
         return this.renderProgress(node);
       case "rectangle":
@@ -731,6 +780,27 @@ export class PreviewRenderer {
     // Render any floating sheets attached outside tabs as siblings of tabview.
     const bar = document.createElement("div");
     bar.className = "sw-tabbar";
+    const accessory = findElements(node, "bottomaccessory")[0];
+    if (accessory) {
+      bar.classList.add("with-accessory");
+      bar.classList.toggle("compact", this.compactTabs);
+      const pill = this.renderGenericContainer(accessory, "sw-accessory");
+      bar.appendChild(pill);
+      const changePlacement = (compact: boolean) => {
+        if (compact === this.compactTabs) return;
+        this.compactTabs = compact;
+        bar.classList.toggle("compact", compact);
+        dispatch(accessory.id, "placementchange", compact ? "inline" : "expanded");
+      };
+      content.addEventListener("scroll", (event) => {
+        const el = event.target;
+        if (!(el instanceof HTMLElement) || !el.matches(".axes-vertical,.sw-list")) return;
+        const last = this.scrollPositions.get(Number(el.dataset.scrollId))?.top ?? 0;
+        if (Math.abs(el.scrollTop - last) < 10 && el.scrollTop !== 0) return;
+        this.scrollPositions.set(Number(el.dataset.scrollId), { top: el.scrollTop, left: el.scrollLeft });
+        changePlacement(el.scrollTop > 36 && el.scrollTop > last);
+      }, true);
+    }
     const tint = resolveColor(node.attributes.get("tint"));
     if (tint) bar.style.setProperty("--tab-tint", tint);
 
@@ -741,11 +811,19 @@ export class PreviewRenderer {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `sw-tab-item${tab === activeTab ? " active" : ""}`;
+      if (tab.attributes.get("role") === "search") btn.classList.add("search");
+      if (tab === tabs[0]) btn.classList.add("home");
+      btn.setAttribute("aria-label", title);
       btn.appendChild(renderSFSymbol(symbol, 21));
       const label = document.createElement("span");
       label.textContent = title;
       btn.appendChild(label);
       btn.addEventListener("click", () => {
+        if (accessory && this.compactTabs) {
+          this.compactTabs = false;
+          bar.classList.remove("compact");
+          dispatch(accessory.id, "placementchange", "expanded");
+        }
         dispatch(node.id, "selectionchange", val);
       });
       bar.appendChild(btn);
@@ -1085,8 +1163,26 @@ export class PreviewRenderer {
       btn.style.alignItems = "center";
     }
     applyFrameAndStyle(btn, node, this.fontScale);
-    btn.addEventListener("click", () => {
-      if (!btn.disabled) dispatch(node.id, "click", null);
+    let dragged = false;
+    if ((node.attributes.get("listens") as string[] | undefined)?.includes("drag")) {
+      let start: { x: number; y: number } | undefined;
+      btn.style.touchAction = "none";
+      btn.addEventListener("pointerdown", (e) => {
+        start = { x: e.clientX, y: e.clientY };
+        dragged = false;
+        btn.setPointerCapture(e.pointerId);
+      });
+      btn.addEventListener("pointercancel", () => { start = undefined; });
+      btn.addEventListener("pointerup", (e) => {
+        if (!start) return;
+        const translation = { x: e.clientX - start.x, y: e.clientY - start.y };
+        dragged = Math.hypot(translation.x, translation.y) >= 10;
+        if (dragged) dispatch(node.id, "drag", { phase: "ended", translation });
+        start = undefined;
+      });
+    }
+    btn.addEventListener("click", (e) => {
+      if (!btn.disabled && (!dragged || !e.detail)) dispatch(node.id, "click", null);
     });
     this.renderChildren(btn, node);
     return btn;

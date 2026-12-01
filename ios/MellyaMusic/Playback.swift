@@ -1,6 +1,5 @@
 import AVFoundation
-import MediaPlayer
-import SvelteSwiftUI
+import SvelteNative
 @preconcurrency import YouTubeKit
 
 struct PlaybackTrack: Codable {
@@ -12,6 +11,7 @@ struct PlaybackTrack: Codable {
 }
 
 struct PlaybackState: Codable {
+    let repeatQueue: Bool
     let tracks: [PlaybackTrack]
     let index: Int?
     let position: Double
@@ -41,6 +41,7 @@ final class Playback {
     private static let preloadSeconds: Double = 15
 
     private let player = AVQueuePlayer()
+    private var repeatQueue = false
     private var tracks: [PlaybackTrack] = []
     private var isRemoteQueue = false
     private var remoteSources: [String: RemoteSource] = [:]
@@ -65,8 +66,20 @@ final class Playback {
     private var statusObserver: NSKeyValueObservation?
     private var endObserver: NSObjectProtocol?
     private var interruptionObserver: NSObjectProtocol?
+    private var resumptionObserver: NSObjectProtocol?
+    private var resumeRevision: Int?
     private var routeObserver: NSObjectProtocol?
-    private var commandTargets: [(MPRemoteCommand, Any)] = []
+    private lazy var systemControls = SystemPlaybackControls { [weak self] command in
+        guard let self else { return }
+        switch command {
+        case .play: if !self.wantsPlayback { self.toggle() }
+        case .pause: self.interrupt()
+        case .toggle: self.toggle()
+        case .next: self.next()
+        case .previous: self.previous()
+        case .seek(let seconds): self.seek(to: seconds)
+        }
+    }
     var onChange: ((PlaybackState) -> Void)?
     var onProgress: ((PlaybackProgress) -> Void)?
     var onNeedSource: ((PlaybackTrack) -> Void)?
@@ -93,21 +106,14 @@ final class Playback {
                 self.ended()
             }
         }
-        interruptionObserver = NotificationCenter.default.addObserver(
-            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
-        ) { [weak self] notification in
-            guard let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-                  type == AVAudioSession.InterruptionType.began.rawValue else { return }
-            Task { @MainActor [weak self] in self?.interrupt() }
-        }
+        observeInterruptions()
         routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
         ) { [weak self] notification in
             guard let reason = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                   reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
-            Task { @MainActor [weak self] in self?.interrupt() }
+            MainActor.assumeIsolated { self?.interrupt() }
         }
-        configureRemoteCommands()
         updateNowPlaying()
     }
 
@@ -115,10 +121,8 @@ final class Playback {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+        if let resumptionObserver { NotificationCenter.default.removeObserver(resumptionObserver) }
         if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
-        for (command, token) in commandTargets {
-            command.removeTarget(token)
-        }
     }
 
     var module: NativeModule {
@@ -145,6 +149,10 @@ final class Playback {
                 self.failSource(trackId, message: message)
             }
             Function("toggle") { () -> Void in self.toggle() }
+            Function("toggleRepeat") { () -> Void in
+                self.repeatQueue.toggle()
+                self.publish()
+            }
             Function("next") { () -> Void in self.next() }
             Function("previous") { () -> Void in self.previous() }
             Function("seek") { (seconds: Double) -> Void in self.seek(to: seconds) }
@@ -153,71 +161,13 @@ final class Playback {
         }
     }
 
-    private func configureRemoteCommands() {
-        let center = MPRemoteCommandCenter.shared()
-        commandTargets.append((center.playCommand, center.playCommand.addTarget { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self, !self.wantsPlayback else { return }
-                self.toggle()
-            }
-            return .success
-        }))
-        commandTargets.append((center.pauseCommand, center.pauseCommand.addTarget { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.interrupt()
-            }
-            return .success
-        }))
-        commandTargets.append((center.togglePlayPauseCommand, center.togglePlayPauseCommand.addTarget { [weak self] _ in
-            Task { @MainActor [weak self] in self?.toggle() }
-            return .success
-        }))
-        commandTargets.append((center.nextTrackCommand, center.nextTrackCommand.addTarget { [weak self] _ in
-            Task { @MainActor [weak self] in self?.next() }
-            return .success
-        }))
-        commandTargets.append((center.previousTrackCommand, center.previousTrackCommand.addTarget { [weak self] _ in
-            Task { @MainActor [weak self] in self?.previous() }
-            return .success
-        }))
-        commandTargets.append((center.changePlaybackPositionCommand, center.changePlaybackPositionCommand.addTarget { [weak self] event in
-            guard let positionEvent = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
-            let seconds = positionEvent.positionTime
-            Task { @MainActor [weak self] in self?.seek(to: seconds) }
-            return .success
-        }))
-    }
-
     private func updateNowPlaying() {
-        let center = MPRemoteCommandCenter.shared()
-        let currentIndex = index ?? -1
-        center.playCommand.isEnabled = !tracks.isEmpty
-        center.pauseCommand.isEnabled = !tracks.isEmpty
-        center.togglePlayPauseCommand.isEnabled = !tracks.isEmpty
-        center.nextTrackCommand.isEnabled = currentIndex >= 0 && currentIndex + 1 < tracks.count
-        center.previousTrackCommand.isEnabled = currentIndex >= 0 && !tracks.isEmpty
-        center.changePlaybackPositionCommand.isEnabled = duration > 0 && player.currentItem != nil
-
-        guard let index, tracks.indices.contains(index) else {
-            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-            return
-        }
-        let track = tracks[index]
-        var info: [String: Any] = [
-            MPMediaItemPropertyTitle: track.title,
-            MPMediaItemPropertyPlaybackDuration: duration,
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: position,
-            MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
-        ]
-        if let artist = track.artist, !artist.isEmpty {
-            info[MPMediaItemPropertyArtist] = artist
-        }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        systemControls.update(snapshot(), playing: playing, canSeek: duration > 0 && player.currentItem != nil)
     }
 
     private func snapshot() -> PlaybackState {
         PlaybackState(
-            tracks: tracks, index: index, position: position, duration: duration, playing: wantsPlayback,
+            repeatQueue: repeatQueue, tracks: tracks, index: index, position: position, duration: duration, playing: wantsPlayback,
             prepared: upcomingItem != nil, error: error
         )
     }
@@ -288,7 +238,8 @@ final class Playback {
 
     private static func youTubeAsset(for track: PlaybackTrack) async throws -> AVAsset {
         if let url = try await YouTubeAudio.url(for: track.id) {
-            return AVURLAsset(url: url, options: [AVURLAssetHTTPUserAgentKey: YouTubeAudio.userAgent])
+            return AVURLAsset(url: url, options: [AVURLAssetHTTPUserAgentKey: YouTubeAudio.userAgent,
+                                                  AVURLAssetPreferPreciseDurationAndTimingKey: true])
         }
         try Task.checkCancellation()
         let streams: [YouTubeKit.Stream]
@@ -311,7 +262,7 @@ final class Playback {
         // Requesting the URL before its preroll deadline can permanently invalidate it.
         try await stream.waitUntilAvailable()
         try Task.checkCancellation()
-        return AVURLAsset(url: stream.url)
+        return AVURLAsset(url: stream.url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
     }
 
     private func setRemoteQueue(_ tracks: [PlaybackTrack], startIndex: Int, source: String, gain: Double, userAgent: String) {
@@ -363,8 +314,7 @@ final class Playback {
         }
         if let index, tracks.indices.contains(index + 1), tracks[index + 1].id == trackId,
            upcomingItem == nil, let current = player.currentItem {
-            let next = AVPlayerItem(asset: source.asset)
-            if player.canInsert(next, after: current) {
+            if let next = item(at: index + 1), player.canInsert(next, after: current) {
                 upcomingItem = next
                 player.insert(next, after: current)
                 publish()
@@ -389,7 +339,18 @@ final class Playback {
     private func item(at index: Int) -> AVPlayerItem? {
         if isRemoteQueue {
             guard let remote = remoteSources[tracks[index].id] else { return nil }
-            return AVPlayerItem(asset: remote.asset)
+            let item = AVPlayerItem(asset: remote.asset)
+            if isYouTubeQueue {
+                let url = (remote.asset as? AVURLAsset)?.url
+                let query = url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems }
+                let streamSeconds = query?.first(where: { $0.name == "dur" })?.value.flatMap { Double($0) }
+                // AVPlayer can overestimate the timeline of remote AAC assets.
+                let bounds = [streamSeconds, tracks[index].duration].compactMap { $0 }.filter { $0.isFinite && $0 > 0 }
+                if let limit = bounds.min() {
+                    item.forwardPlaybackEndTime = CMTime(seconds: limit, preferredTimescale: 600)
+                }
+            }
+            return item
         }
         guard let url = Bundle.main.url(
             forResource: tracks[index].id, withExtension: "m4a", subdirectory: "Media"
@@ -412,11 +373,56 @@ final class Playback {
         pause()
     }
 
-    private func pause() {
+    private func observeInterruptions() {
+        let center = NotificationCenter.default
+        let session = AVAudioSession.sharedInstance()
+        if #available(iOS 27, *) {
+            interruptionObserver = center.addObserver(forName: AVAudioSession.didBecomeInactiveNotification,
+                                                      object: session, queue: .main) { [weak self] note in
+                guard let context = note.userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext,
+                      context.source == .system else { return }
+                MainActor.assumeIsolated { self?.beginInterruption() }
+            }
+            resumptionObserver = center.addObserver(forName: AVAudioSession.resumptionRecommendationNotification,
+                                                    object: session, queue: .main) { [weak self] note in
+                guard let context = note.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext else { return }
+                let resume = context.recommendation == .shouldResume
+                MainActor.assumeIsolated { self?.endInterruption(shouldResume: resume) }
+            }
+        } else {
+            interruptionObserver = center.addObserver(forName: AVAudioSession.interruptionNotification,
+                                                      object: session, queue: .main) { [weak self] note in
+                guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
+                let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+                MainActor.assumeIsolated {
+                    switch AVAudioSession.InterruptionType(rawValue: raw) {
+                    case .began: self?.beginInterruption()
+                    case .ended: self?.endInterruption(shouldResume: AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume))
+                    default: break
+                    }
+                }
+            }
+        }
+    }
+
+    private func beginInterruption() {
+        if resumeRevision == selectionRevision { return }
+        selectionRevision += 1
+        resumeRevision = wantsPlayback ? selectionRevision : nil
+        pause(deactivate: false)
+    }
+
+    private func endInterruption(shouldResume: Bool) {
+        let shouldRestart = shouldResume && resumeRevision == selectionRevision && !wantsPlayback
+        resumeRevision = nil
+        if shouldRestart { toggle() }
+    }
+
+    private func pause(deactivate: Bool = true) {
         wantsPlayback = false
         playing = false
         player.pause()
-        deactivateAudioSession()
+        if deactivate { deactivateAudioSession() }
         publish()
     }
 
@@ -512,10 +518,18 @@ final class Playback {
         }
     }
 
+    private func playbackDuration(of item: AVPlayerItem) -> Double {
+        let measured = item.duration.seconds
+        let limit = item.forwardPlaybackEndTime.seconds
+        if limit.isFinite, limit > 0 {
+            return measured.isFinite && measured > 0 ? min(limit, measured) : limit
+        }
+        return measured.isFinite && measured > 0 ? measured : duration
+    }
+
     private func seek(to seconds: Double) {
         guard seconds.isFinite, let current = player.currentItem else { return }
-        let measured = current.duration.seconds
-        let upper = max(duration, measured.isFinite ? measured : 0)
+        let upper = playbackDuration(of: current)
         let target = upper > 0 ? min(max(0, seconds), upper) : max(0, seconds)
         position = target
         current.seek(
@@ -545,6 +559,10 @@ final class Playback {
             }
             watch(current)
         } else if current == nil {
+            if playing, repeatQueue, index == tracks.indices.last, !tracks.isEmpty {
+                start(0)
+                return
+            }
             if playing, upcomingItem == nil, let index, tracks.indices.contains(index + 1) {
                 start(index + 1)
                 return
@@ -586,7 +604,7 @@ final class Playback {
         if elapsed > 0, elapsed <= 2 { heardSeconds += elapsed }
         position = seconds
 
-        let measuredDuration = current.duration.seconds
+        let measuredDuration = playbackDuration(of: current)
         let durationUpdated = measuredDuration.isFinite && measuredDuration > 0 && abs(measuredDuration - duration) > 0.5
         if measuredDuration.isFinite, measuredDuration > 0 { duration = measuredDuration }
         if isRemoteQueue, !listenReported, heardSeconds >= 30 {
@@ -613,6 +631,8 @@ final class Playback {
         guard playing, upcomingItem == nil, let index else { return }
         if tracks.indices.contains(index + 1) {
             start(index + 1)
+        } else if repeatQueue {
+            start(0)
         } else {
             position = max(position, duration)
             player.removeAllItems()

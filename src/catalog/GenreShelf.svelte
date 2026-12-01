@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Color } from "swiftui-svelte/elements";
-  import { env } from "swiftui-svelte/env";
+  import type { Color } from "@sveltenative/swiftui/elements";
+  import { env } from "@sveltenative/swiftui/env";
   import { genreArtwork, type CatalogItem, type Shelf } from "../lib/catalog";
   import { coverRadius, displayFont } from "./style";
 

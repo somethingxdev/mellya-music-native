@@ -77,14 +77,15 @@ export function serializeTree(node: MirrorNode | null, depth = 0): string {
 export interface BridgeHost {
   getRoot: () => MirrorNode | null;
   updateEnv: (next: PreviewEnvConfig) => void;
-  subscribeRender: (listener: () => void) => () => void;
+  subscribeRender: (listener: (duration?: number) => void) => () => void;
 }
 
 export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
   const nodes = new Map<number, MirrorNode>();
   const names: string[] = [];
   const roots = new Map<number, MirrorNode>();
-  const renderListeners = new Set<() => void>();
+  const renderListeners = new Set<(duration?: number) => void>();
+  let animationDuration: number | undefined;
   let currentEnv: PreviewEnvConfig = { ...initialEnv };
   let renderScheduled = false;
 
@@ -93,9 +94,9 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
     renderScheduled = true;
     requestAnimationFrame(() => {
       renderScheduled = false;
-      for (const listener of renderListeners) {
-        listener();
-      }
+      const duration = animationDuration;
+      animationDuration = undefined;
+      for (const listener of renderListeners) listener(duration);
     });
   };
 
@@ -187,7 +188,7 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
           const protocol = readInt();
           const mount = readInt();
           if (protocol !== PROTOCOL_VERSION) {
-            console.warn(`swiftui-svelte protocol mismatch: expected ${PROTOCOL_VERSION}, got ${protocol}`);
+            console.warn(`Svelte Native protocol mismatch: expected ${PROTOCOL_VERSION}, got ${protocol}`);
           }
           const root: MirrorNode = {
             id,
@@ -266,11 +267,12 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
     emitNativeEvent("playback", event, payload);
   });
 
+  let appearance: "light" | "dark" | "system" = "system";
   const envPayload = (cfg: PreviewEnvConfig) => ({
-    colorScheme: cfg.colorScheme,
+    colorScheme: appearance === "system" ? cfg.colorScheme : appearance,
     systemColorScheme: cfg.colorScheme,
-    liquidGlass: false,
-    reduceMotion: false,
+    liquidGlass: true,
+    reduceMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
     reduceTransparency: false,
     increaseContrast: false,
     voiceOver: false,
@@ -300,6 +302,20 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
   });
 
   const originalFetch = window.fetch.bind(window);
+  function applyEnvironment() {
+    const payload = envPayload(currentEnv);
+    const frame = document.getElementById("iphone-frame");
+    frame?.classList.toggle("theme-dark", payload.colorScheme === "dark");
+    frame?.classList.toggle("theme-light", payload.colorScheme === "light");
+    const update = (globalThis as Record<string, unknown>).__svelteEnvironment as ((json: string) => void) | undefined;
+    update?.(JSON.stringify(payload));
+    scheduleRender();
+  }
+  const demoUser = () => ({
+    id: "00000000-0000-0000-0000-000000000001", email: "demo@mellya.preview",
+    aud: "authenticated", role: "authenticated",
+    user_metadata: JSON.parse(localStorage.getItem("mellya.preview.demo.metadata") ?? "{}"),
+  });
   const sample = { track_id: "kJQP7kiw5Fk", title: "Despacito", artist: "Luis Fonsi", duration: 282, thumbnail: null };
   const demoLikes = new Map([[sample.track_id, sample]]);
   const demoHistory = [{ ...sample, id: 1, played_at: new Date().toISOString() }];
@@ -307,14 +323,17 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
 
     if (isDemoUserEnabled() && url.startsWith(`${import.meta.env.VITE_SUPABASE_URL}/`)) {
+      if (url.includes("/auth/v1/logout")) {
+        setDemoUserEnabled(false);
+        return new Response(null, { status: 204 });
+      }
       if (url.includes("/auth/v1/user")) {
+        if (init?.method === "PUT") {
+          const { data } = JSON.parse(String(init.body));
+          localStorage.setItem("mellya.preview.demo.metadata", JSON.stringify({ ...demoUser().user_metadata, ...data }));
+        }
         return new Response(
-          JSON.stringify({
-            id: "00000000-0000-0000-0000-000000000001",
-            email: "demo@mellya.preview",
-            aud: "authenticated",
-            role: "authenticated",
-          }),
+          JSON.stringify(demoUser()),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
@@ -366,7 +385,8 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
     __nativeEnvironment: () => JSON.stringify(envPayload(currentEnv)),
     __nativeNow: () => performance.now(),
     __nativeProtocols: [PROTOCOL_VERSION],
-    __nativeCommit: (json: string) => {
+    __nativeCommit: (json: string, animation?: string) => {
+      if (animation) animationDuration = JSON.parse(animation)?.duration;
       parseAndApplyCommit(json);
     },
     __nativeAction: () => {
@@ -380,8 +400,11 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
         frameFn?.(time);
       });
     },
-    __nativeInvoke: () => {
-      // Settled callback acknowledgment from renderer.
+    __nativeInvoke: (_id: number, method: string, json: string) => {
+      if (method === "colorScheme") {
+        appearance = JSON.parse(json).value;
+        applyEnvironment();
+      }
     },
     __nativeModules: () =>
       JSON.stringify({
@@ -393,6 +416,7 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
           resolveSource: "async",
           failSource: "async",
           toggle: "async",
+          toggleRepeat: "async",
           next: "async",
           previous: "async",
           seek: "async",
@@ -425,12 +449,7 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
                   token_type: "bearer",
                   expires_in: 3600,
                   expires_at: Math.floor(Date.now() / 1000) + 3600,
-                  user: {
-                    id: "00000000-0000-0000-0000-000000000001",
-                    email: "demo@mellya.preview",
-                    aud: "authenticated",
-                    role: "authenticated",
-                  },
+                  user: demoUser(),
                 });
               } else {
                 result = window.localStorage.getItem(SECURE_PREFIX + key);
@@ -472,11 +491,7 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
     },
     updateEnv: (next: PreviewEnvConfig) => {
       currentEnv = { ...next };
-      const updateFn = (globalThis as Record<string, unknown>).__svelteEnvironment as
-        | ((json: string) => void)
-        | undefined;
-      updateFn?.(JSON.stringify(envPayload(currentEnv)));
-      scheduleRender();
+      applyEnvironment();
     },
     subscribeRender: (listener: () => void) => {
       renderListeners.add(listener);

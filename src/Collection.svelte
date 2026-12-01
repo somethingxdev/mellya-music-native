@@ -2,25 +2,21 @@
   import type { SupabaseClient, User } from "@supabase/supabase-js";
   import { createInfiniteQuery } from "@tanstack/svelte-query";
   import { canPlayTrack, type Track } from "./lib/catalog";
-  import { libraryPage, pageSize, type Collection } from "./lib/library";
+  import type { Collection } from "./lib/library";
+  import { libraryPageOptions } from "./lib/queries";
   import { player } from "./lib/player.svelte";
   import Cover from "./catalog/Cover.svelte";
-  import { catalogColors } from "./catalog/style";
+  import { catalogColors, displayFont } from "./catalog/style";
+  import picks from "./catalog/artist-picks.json";
 
-  let { collection, api, user, ready, connectionError, historyError, onplayer }: {
+  let { collection, api, user, ready, connectionError, historyError, onplayer, ontaste }: {
+    ontaste?: () => void;
     collection: Collection; api: SupabaseClient | null; user: User | null; ready: boolean;
     connectionError: string; historyError?: string; onplayer: () => void;
   } = $props();
   const history = $derived(collection === "history");
   const title = $derived(history ? "History" : "Liked");
-  const pages = createInfiniteQuery(() => {
-    const client = api, id = user?.id, table = collection;
-    return {
-      queryKey: [table, id], enabled: !!client && !!id, initialPageParam: 0,
-      queryFn: ({ pageParam, signal }) => libraryPage(client!, id!, table, pageParam, signal),
-      getNextPageParam: (last, _pages, page) => last.length === pageSize ? page + 1 : undefined,
-    };
-  });
+  const pages = createInfiniteQuery(() => libraryPageOptions(api, user?.id, collection));
   // A new listen or like can shift an offset page between requests.
   const entries = $derived([...new Map(pages.data?.pages.flat().map((entry) => [entry.key, entry])).values()]);
   let email = $state("");
@@ -56,19 +52,34 @@
         <sfsymbol name="waveform" size={20} a11yhidden />
       </btn>
     </toolbar>
+    {#if ready && api && !user}
+      <scrollview indicators={false} maxheight="infinity" background={catalogColors().page}>
+        <vstack alignment="leading" spacing={18} padding={24} maxwidth="infinity" framealignment="leading">
+          <hstack spacing={-10} a11yhidden>
+            {#each picks.slice(0, 3) as pick (pick.artist.id)}
+              <Cover src={pick.artist.thumbnail} size={60} radius={30} symbol="person.fill" />
+            {/each}
+          </hstack>
+          <txt font="caption" tracking={2} weight="bold" color={catalogColors().accent}>MELLYA MUSIC</txt>
+          <txt font="largeTitle" fontname={displayFont} a11ytraits="header">Welcome back.</txt>
+          <txt font="body" color={catalogColors().caption}>Sign in to keep your favorite artists, tracks and listening history together.</txt>
+          <vstack alignment="leading" spacing={8} maxwidth="infinity">
+            <txt font="caption" weight="semibold">Email address</txt>
+            <textfield placeholder="you@example.com" a11ylabel="Email address" contenttype="email" keyboard="email" autocapitalize="never" autocorrect={false} bind:value={email} padding={12} radius={12} background={catalogColors().card} />
+            <txt font="caption" weight="semibold">Password</txt>
+            <securefield placeholder="Password" contenttype="password" submitlabel="go" bind:value={password} padding={12} radius={12} background={catalogColors().card} onsubmit={() => { if (email.trim() && password) void account(); }} />
+          </vstack>
+          {#if problem}<txt color="red">{problem}</txt>{/if}
+          <btn variant="prominent" tint={catalogColors().accent} maxwidth="infinity" minheight={48} disabled={busy || !email.trim() || !password} onclick={account}>{busy ? "Signing in…" : "Sign in"}</btn>
+        </vstack>
+      </scrollview>
+    {:else}
     <list onrefresh={user ? async () => { await pages.refetch(); } : undefined}>
       {#if !ready}
         <progressview>Restoring session</progressview>
       {:else if !api}
         <txt color="secondary">{connectionError || "Mellya accounts are not configured in this build."}</txt>
-      {:else if !user}
-        <sectionview header="Mellya account">
-          <txt color="secondary">{history ? "Sign in to see your listening history across devices." : "Sign in to see your liked tracks."}</txt>
-          <textfield placeholder="Email" contenttype="email" keyboard="email" autocapitalize="never" autocorrect={false} bind:value={email} />
-          <securefield placeholder="Password" contenttype="password" submitlabel="go" bind:value={password} onsubmit={() => { if (email.trim() && password) void account(); }} />
-          <btn disabled={busy || !email.trim() || !password} onclick={account}>{busy ? "Signing in…" : "Sign in"}</btn>
-        </sectionview>
-      {:else}
+      {:else if user}
         {#if historyError}<txt color="red">{historyError}</txt>{/if}
         {#if player.error}<txt color="red">{player.error}</txt>{/if}
         {#if pages.isPaused && !entries.length}
@@ -102,11 +113,13 @@
         {#if !history}
           <sectionview header="Account">
             {#if user.email}<txt color="secondary">{user.email}</txt>{/if}
+            <btn onclick={ontaste}>Edit favorite artists</btn>
             <btn disabled={busy} onclick={account}>Sign out</btn>
           </sectionview>
         {/if}
       {/if}
       {#if problem}<txt color="red">{problem}</txt>{/if}
     </list>
+    {/if}
   </screen>
 </navstack>

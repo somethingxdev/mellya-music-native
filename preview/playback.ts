@@ -1,4 +1,4 @@
-import type { NativeTypes } from "swiftui-svelte/native";
+import type { NativeTypes } from "@sveltenative/swiftui/native";
 
 type Track = NativeTypes.PlaybackTrack;
 const demo: Track[] = [
@@ -15,6 +15,7 @@ export class PreviewPlayback {
   private requested = new Set<string>();
   private failed = new Set<string>();
   private playing = false;
+  private repeatQueue = false;
   private wantsPlayback = false;
   private prepared = false;
   private error: string | null = null;
@@ -27,7 +28,7 @@ export class PreviewPlayback {
   private snapshot(): NativeTypes.PlaybackState {
     const duration = this.audio?.duration;
     return {
-      tracks: this.tracks, index: this.index, position: this.position,
+      tracks: this.tracks, index: this.index, position: this.position, repeatQueue: this.repeatQueue,
       duration: duration && Number.isFinite(duration) ? duration : this.tracks[this.index ?? -1]?.duration ?? 0,
       playing: this.playing || (this.wantsPlayback && !this.audio), prepared: this.prepared, error: this.error,
     };
@@ -117,6 +118,7 @@ export class PreviewPlayback {
     audio.onended = () => {
       if (this.audio !== audio) return;
       if (this.tracks[index + 1]) this.start(index + 1);
+      else if (this.repeatQueue) this.start(0);
       else {
         this.playing = this.wantsPlayback = false;
         this.changed();
@@ -135,6 +137,9 @@ export class PreviewPlayback {
   call(method: string, args: unknown[]) {
     switch (method) {
       case "snapshot": return this.snapshot();
+      case "toggleRepeat":
+        this.repeatQueue = !this.repeatQueue;
+        return this.changed();
       case "play": return this.start(Number(args[0]));
       case "next": return this.start((this.index ?? -1) + 1);
       case "previous":

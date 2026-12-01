@@ -12,9 +12,9 @@ async function catalog(catalogUrl) {
   const youtube = await loadModule("../src/lib/youtube.ts", {});
   const module = await loadModule("../src/lib/catalog.ts", {
     "./youtube": youtube,
-    "swiftui-svelte/native": { nativeModule: () => playback },
+    "@sveltenative/swiftui/native": { nativeModule: () => playback },
   }, { VITE_MELLYA_CATALOG_URL: catalogUrl });
-  return { play: module.playCatalogTrack, calls };
+  return { play: module.playCatalogTrack, searchArtist: module.searchArtist, calls };
 }
 
 const tracks = ["kJQP7kiw5Fk", "dQw4w9WgXcQ"].map((id) => ({
@@ -58,6 +58,22 @@ test("configured catalog server still requires its authenticated stream path", a
   const { play, calls } = await catalog("https://catalog.example.com");
   await assert.rejects(play(null, tracks[0], new AbortController().signal), /Sign in/);
   assert.deepEqual(calls, []);
+});
+
+test("artist search uses the authenticated catalog without a direct YouTube request", async (t) => {
+  const { searchArtist } = await catalog("https://catalog.example.com");
+  const api = { auth: { getSession: async () => ({ data: { session: { access_token: "account-token" } } }) } };
+  const fetch = t.mock.method(globalThis, "fetch", async (url, { headers }) => {
+    assert.equal(new URL(url).origin, "https://catalog.example.com");
+    assert.equal(new URL(url).pathname, "/catalog/search/artist");
+    assert.equal(new URL(url).searchParams.get("q"), "R&B");
+    assert.equal(headers.Authorization, "Bearer account-token");
+    return Response.json({ artist: null });
+  });
+  const signal = new AbortController().signal;
+  assert.equal(await searchArtist(api, "R&B", signal), undefined);
+  await assert.rejects(searchArtist(null, "R&B", signal), /Sign in/);
+  assert.equal(fetch.mock.callCount(), 1);
 });
 
 test("feed parsing preserves clip IDs and does not search for replacement artwork", async (t) => {

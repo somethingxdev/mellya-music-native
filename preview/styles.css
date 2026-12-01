@@ -270,8 +270,8 @@ body {
   width: 130px;
   height: 5px;
   border-radius: 999px;
-  background: var(--ios-label);
-  opacity: 0.28;
+  background: white;
+  opacity: 0.85;
 }
 
 .iphone-frame[data-device="iphone-se"] .home-indicator-bar {
@@ -691,6 +691,23 @@ body {
   accent-color: var(--ios-tint);
   cursor: pointer;
 }
+
+.sw-airplay { display: grid; place-items: center; }
+.sw-tabbar.with-accessory {
+  margin: 0 12px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px;
+  background: var(--ios-tabbar-bg); border: 1px solid var(--ios-separator); border-radius: 26px;
+}
+.sw-accessory { flex: 1 0 100%; min-width: 0; border-radius: 24px; background: var(--ios-card); }
+.with-accessory .sw-tab-item { min-height: 44px; border-radius: 22px; }
+.with-accessory .search { order: 2; }
+.with-accessory.compact { flex-wrap: nowrap; border-color: transparent; background: transparent; }
+.compact .sw-accessory { order: 1; flex: 1; }
+.compact .sw-tab-item { display: none; flex: 0 0 44px; background: var(--ios-card); }
+.compact .sw-tab-item.active:not(.search), .compact .search, .compact:has(.search.active) .home { display: flex; }
+.compact .sw-tab-item span { display: none; }
+.iphone-frame:has(.with-accessory) .home-indicator { background: var(--ios-label); }
+.iphone-screen > .sw-vstack { padding-bottom: var(--bottom-inset); }
+.iphone-screen .sw-tabbar { padding-bottom: 6px; }
 
 .sw-progress {
   display: inline-flex;

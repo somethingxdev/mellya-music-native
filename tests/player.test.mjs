@@ -5,7 +5,7 @@ import { loadModule } from "./module.mjs";
 test("a late selection cannot open the old player or restore a cleared queue", async () => {
   const pending = [];
   const { player } = await loadModule("../src/lib/player.svelte.ts", {
-    "swiftui-svelte/native": { nativeModule: () => ({}) },
+    "@sveltenative/swiftui/native": { nativeModule: () => ({}) },
     "./catalog": { playCatalogTrack: (_, track, signal) => new Promise((resolve) => pending.push({ track, signal, resolve })) },
   });
   const first = player.select(null, { id: "A" });

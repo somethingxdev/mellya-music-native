@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
+import { searchArtist } from "../src/lib/youtube.ts";
 
 // Share the existing resolver and proxy during the migration. Their dependencies
 // (including jsdom for the resolver) are installed in the Pocketmusic checkout.
@@ -105,6 +106,13 @@ app.get("/catalog/search", async (c) => {
   const tracks = await (await youtube()).search(query);
   const removed = originals.removedMatching(query, originalTracks);
   return c.json(uniqueById([...tracks, ...removed]).slice(0, 50));
+});
+
+app.get("/catalog/search/artist", async (c) => {
+  const query = c.req.query("q")?.trim();
+  if (!query || query.length > 150) return c.json({ message: "Enter 1–150 characters." }, 400);
+  const artist = await searchArtist(query, c.req.raw.signal);
+  return c.json({ artist: artist ?? null });
 });
 
 function uniqueById(items) {

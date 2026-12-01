@@ -427,16 +427,33 @@ async function ytPost(
   return json;
 }
 
-function searchResults(data: JsonObject) {
+function searchShelves(data: JsonObject) {
   const tabbed = asRecord(asRecord(data.contents)?.tabbedSearchResultsRenderer);
   const tab = asRecord(asRecord(asArray(tabbed?.tabs)[0])?.tabRenderer);
   const sectionList = asRecord(asRecord(tab?.content)?.sectionListRenderer);
-  return uniqueById(parseSections(sectionList).flatMap((shelf) => shelf.tracks)).slice(0, 50);
+  return parseSections(sectionList);
+}
+
+export async function searchArtist(query: string, signal: AbortSignal) {
+  const data = await ytPost("search", { query, params: "EgWKAQIgAWoKEAkQBRAKEAMQBA%3D%3D" }, signal);
+  const needle = query.trim().toLowerCase();
+  return searchShelves(data).flatMap((shelf) => shelf.items)
+    .find((item) => item.kind === "artist" && item.title.toLowerCase().includes(needle));
+}
+
+function searchResults(data: JsonObject) {
+  return uniqueById(searchShelves(data).flatMap((shelf) => shelf.tracks)).slice(0, 50);
 }
 
 export async function ytSearchTracks(query: string, signal: AbortSignal): Promise<Track[]> {
   const songs = searchResults(await ytPost("search", { query, params: SONGS_SEARCH_PARAMS }, signal));
   return songs.length ? songs : searchResults(await ytPost("search", { query }, signal));
+}
+
+export async function ytTopArtists(signal: AbortSignal) {
+  const data = await ytPost("browse", { browseId: "FEmusic_charts" }, signal);
+  return uniqueById(parseSections(sectionListFrom(data)).flatMap((shelf) =>
+    shelf.items.filter((item) => item.kind === "artist"))).slice(0, 12);
 }
 
 export async function ytGetExplore(signal: AbortSignal): Promise<ExplorePage> {

@@ -10,23 +10,26 @@
     queryKey: ["likedTrack", userId, track.id],
     queryFn: ({ signal }) => isLiked(api, userId, track.id, signal),
   }));
-  let saving = $state(false);
+  let pending = $state<boolean>();
+  const selected = $derived(pending ?? liked.data);
+  let taps = $state(0);
   let error = $state("");
 
   async function toggle() {
-    if (saving || liked.data === undefined) return;
+    if (pending !== undefined || liked.data === undefined) return;
     const next = !liked.data;
     const id = userId, key = ["likedTrack", id, track.id];
-    saving = true;
+    pending = next;
+    taps++;
     error = "";
     try {
       await setLiked(api, id, track, next);
       client.setQueryData(key, next);
-      await client.invalidateQueries({ queryKey: ["likes", id] });
+      void client.invalidateQueries({ queryKey: ["likes", id] });
     } catch (cause) {
       error = cause instanceof Error ? cause.message : "Could not update your likes.";
     } finally {
-      saving = false;
+      pending = undefined;
     }
   }
 </script>
@@ -34,9 +37,10 @@
 {#if liked.isError}
   <btn onclick={() => liked.refetch()}>Retry loading like</btn>
 {:else}
-  <btn variant="plain" width={44} height={44} disabled={saving || liked.data === undefined}
-    a11ylabel={liked.data ? "Remove from Liked" : "Add to Liked"} onclick={toggle}>
-    <sfsymbol name={liked.data ? "heart.fill" : "heart"} size={22} a11yhidden />
+  <btn variant="plain" width={44} height={44} disabled={liked.data === undefined}
+    sensoryfeedback={{ weight: "light", intensity: 0.6 }} feedbacktrigger={taps}
+    a11ylabel={selected ? "Remove from Liked" : "Add to Liked"} onclick={toggle}>
+    <sfsymbol name={selected ? "checkmark.circle.fill" : "plus.circle"} size={23} color="white" effect="bounce" trigger={taps} a11yhidden />
   </btn>
 {/if}
 {#if error}<txt font="footnote" color="red">{error}</txt>{/if}

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		10997582A7EBF61FE57AAE23 /* SystemPlaybackControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE24 /* SystemPlaybackControls.swift */; };
 		10997582A7EBF61FE57AAE21 /* YouTubeAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE22 /* YouTubeAudio.swift */; };
 		10997582A7EBF61FE57AAE1F /* YouTubeKit-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE20 /* YouTubeKit-LICENSE.txt */; };
 		10997582A7EBF61FE57AAE1C /* YouTubeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 10997582A7EBF61FE57AAE1D /* YouTubeKit */; };
@@ -16,10 +17,11 @@
 		0EF5431A3D17B19A3CE965BC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 21F2F04C995665AE9C63D420 /* Assets.xcassets */; };
 		E24B322159B5B111D662B021 /* JavaScript in Resources */ = {isa = PBXBuildFile; fileRef = AA57C6DB014C50FEF3E6173B /* JavaScript */; };
 		ED558F7BA7A8D6C58F4D0CF6 /* MainApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4E947EB15E09F57E5B2366 /* MainApp.swift */; };
-		F9E0F98C76319981173D89FF /* SvelteSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = EE0AEECB051DE5D104591CAE /* SvelteSwiftUI */; };
+		F9E0F98C76319981173D89FF /* SvelteNative in Frameworks */ = {isa = PBXBuildFile; productRef = EE0AEECB051DE5D104591CAE /* SvelteNative */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		10997582A7EBF61FE57AAE24 /* SystemPlaybackControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemPlaybackControls.swift; sourceTree = "<group>"; };
 		10997582A7EBF61FE57AAE22 /* YouTubeAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeAudio.swift; sourceTree = "<group>"; };
 		10997582A7EBF61FE57AAE20 /* YouTubeKit-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "YouTubeKit-LICENSE.txt"; sourceTree = "<group>"; };
 		10997582A7EBF61FE57AAE12 /* Playback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playback.swift; sourceTree = "<group>"; };
@@ -37,7 +39,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F9E0F98C76319981173D89FF /* SvelteSwiftUI in Frameworks */,
+				F9E0F98C76319981173D89FF /* SvelteNative in Frameworks */,
 				10997582A7EBF61FE57AAE1C /* YouTubeKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -69,6 +71,7 @@
 				7B49E702E6F7C4ED1691BA0E /* Info.plist */,
 				2E4E947EB15E09F57E5B2366 /* MainApp.swift */,
 				10997582A7EBF61FE57AAE12 /* Playback.swift */,
+				10997582A7EBF61FE57AAE24 /* SystemPlaybackControls.swift */,
 				10997582A7EBF61FE57AAE22 /* YouTubeAudio.swift */,
 				10997582A7EBF61FE57AAE20 /* YouTubeKit-LICENSE.txt */,
 				10997582A7EBF61FE57AAE14 /* Media */,
@@ -96,7 +99,7 @@
 			);
 			name = MellyaMusic;
 			packageProductDependencies = (
-				EE0AEECB051DE5D104591CAE /* SvelteSwiftUI */,
+				EE0AEECB051DE5D104591CAE /* SvelteNative */,
 				10997582A7EBF61FE57AAE1D /* YouTubeKit */,
 			);
 			productName = MellyaMusic;
@@ -127,7 +130,7 @@
 			mainGroup = 3767A57A4D1C16821E0B404B;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				8AB0F5750F0B0C886D609A74 /* XCRemoteSwiftPackageReference "swiftui-svelte" */,
+				8AB0F5750F0B0C886D609A74 /* XCRemoteSwiftPackageReference "sveltenative" */,
 				10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "YouTubeKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -203,6 +206,7 @@
 			files = (
 				ED558F7BA7A8D6C58F4D0CF6 /* MainApp.swift in Sources */,
 				10997582A7EBF61FE57AAE11 /* Playback.swift in Sources */,
+				10997582A7EBF61FE57AAE23 /* SystemPlaybackControls.swift in Sources */,
 				10997582A7EBF61FE57AAE21 /* YouTubeAudio.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -415,12 +419,12 @@
 				revision = 7e06ef7aa5bf3498491dd2318cb3b2fb829d87d8;
 			};
 		};
-		8AB0F5750F0B0C886D609A74 /* XCRemoteSwiftPackageReference "swiftui-svelte" */ = {
+		8AB0F5750F0B0C886D609A74 /* XCRemoteSwiftPackageReference "sveltenative" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/firatciftci/swiftui-svelte";
+			repositoryURL = "https://github.com/sveltenative/sveltenative";
 			requirement = {
 				kind = revision;
-				revision = 00f850d1fc51004779dadd160aeed77323cafc52;
+				revision = 36bed4526bb5095bbd85d1d24b0d45d6320c8237;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -431,10 +435,10 @@
 			package = 10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "YouTubeKit" */;
 			productName = YouTubeKit;
 		};
-		EE0AEECB051DE5D104591CAE /* SvelteSwiftUI */ = {
+		EE0AEECB051DE5D104591CAE /* SvelteNative */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 8AB0F5750F0B0C886D609A74 /* XCRemoteSwiftPackageReference "swiftui-svelte" */;
-			productName = SvelteSwiftUI;
+			package = 8AB0F5750F0B0C886D609A74 /* XCRemoteSwiftPackageReference "sveltenative" */;
+			productName = SvelteNative;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

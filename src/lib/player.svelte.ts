@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { nativeModule, type NativeTypes } from "swiftui-svelte/native";
+import { nativeModule, type NativeTypes } from "@sveltenative/swiftui/native";
 import { playCatalogTrack, type Track } from "./catalog";
 
 export const playback = nativeModule("playback");

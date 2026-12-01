@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { SupabaseClient } from "@supabase/supabase-js";
   import { createQuery } from "@tanstack/svelte-query";
-  import { env } from "swiftui-svelte/env";
+  import { env } from "@sveltenative/swiftui/env";
   import type { CatalogItem, Track } from "../lib/catalog";
   import { catalogPageQuery } from "../lib/queries";
   import Cover from "./Cover.svelte";
@@ -40,7 +40,7 @@
   {#if subtitle}
     <txt font="subheadline" color={colors.caption} alignment="center">{subtitle}</txt>
   {/if}
-  {#if collection && queue.length}
+  {#if (collection || item.kind === "artist") && queue.length}
     <btn variant="plain" minheight={44} padding={{ horizontal: 28 }}
       pressed={{ opacity: 0.72 }} disabled={openingId === queue[0].id}
       onclick={() => onplay(queue[0], queue)} a11ylabel={`Play ${title}`}>

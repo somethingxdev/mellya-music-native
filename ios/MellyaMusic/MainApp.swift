@@ -1,5 +1,17 @@
-import SvelteSwiftUI
+import AVKit
+import SvelteNative
 import SwiftUI
+
+private struct RoutePickerAttributes: Decodable {}
+
+private struct RoutePicker: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.tintColor = .white
+        return view
+    }
+    func updateUIView(_ view: AVRoutePickerView, context: Context) {}
+}
 
 @main
 struct MainApp: App {
@@ -8,7 +20,8 @@ struct MainApp: App {
     init() {
         let playback = Playback()
         let runtime = SvelteRuntime(
-            source: Self.source, reloadsOnChange: Self.reloadsOnChange, modules: [playback.module]
+            source: Self.source, reloadsOnChange: Self.reloadsOnChange, modules: [playback.module],
+            components: [NativeComponent("airplaypicker", of: RoutePickerAttributes.self) { _, _ in RoutePicker() }]
         )
         playback.onChange = { [weak runtime] state in
             runtime?.emit("changed", from: "playback", state)
@@ -50,7 +63,12 @@ struct MainApp: App {
     var body: some Scene {
         WindowGroup {
             SvelteView(runtime: runtime)
-                .preferredColorScheme(.dark)
+                .background {
+                    VStack(spacing: 0) {
+                        Color(uiColor: .systemBackground)
+                        Color(white: 25.0 / 255)
+                    }.ignoresSafeArea()
+                }
         }
     }
 }

@@ -1,12 +1,13 @@
-import { env } from "swiftui-svelte/env";
+import { env } from "@sveltenative/swiftui/env";
 
 export const displayFont = "WixMadeforDisplay-SemiBold";
 
-export const coverRadius = 4;
+export const coverRadius = 12;
+export const playerSurface = "#191919";
 
 export const darkColors = {
-  page: "#000000",
-  card: "#121417",
+  page: "#0b0b0e",
+  card: "#212125",
   muted: "#1c1f23",
   foreground: "#f7f8f9",
   caption: "#a6a9ae",

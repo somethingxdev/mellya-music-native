@@ -10,7 +10,7 @@ async function catalog(catalogUrl) {
     playYouTube: (...args) => calls.push(["youtube", ...args]),
     setQueue: (...args) => calls.push(["server", ...args]),
   };
-  const youtube = await loadModule("../src/lib/youtube.ts", {});
+  const youtube = await loadModule("../src/lib/youtube.ts", { "./youtube-transport.ts": await loadModule("../src/lib/youtube-transport.ts", {}) });
   const module = await loadModule("../src/lib/catalog.ts", {
     "./youtube": youtube,
     "./originals": await loadModule("../src/lib/originals.ts", { "./originals.json": { default: originals } }),
@@ -108,7 +108,7 @@ test("video artwork is replaced only by a matching song and artist", async (t) =
 });
 
 test("feed parsing preserves clip IDs and does not search for replacement artwork", async (t) => {
-  const youtube = await loadModule("../src/lib/youtube.ts", {});
+  const youtube = await loadModule("../src/lib/youtube.ts", { "./youtube-transport.ts": await loadModule("../src/lib/youtube-transport.ts", {}) });
   const entries = tracks.map(({ id }) => ({
     musicResponsiveListItemRenderer: {
       playlistItemData: { videoId: id },

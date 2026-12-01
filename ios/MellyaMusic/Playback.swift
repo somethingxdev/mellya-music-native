@@ -1,6 +1,5 @@
 import AVFoundation
 import SvelteNative
-@preconcurrency import YouTubeKit
 
 struct PlaybackTrack: Codable {
     let id: String
@@ -293,32 +292,9 @@ final class Playback {
                 NSLocalizedDescriptionKey: "The original recording is unavailable."
             ])
         }
-        if let url = try await YouTubeAudio.url(for: track.id) {
-            return AVURLAsset(url: url, options: [AVURLAssetHTTPUserAgentKey: YouTubeAudio.userAgent,
-                                                  AVURLAssetPreferPreciseDurationAndTimingKey: true])
-        }
+        let url = try await MusicService.audioURL(for: track.id)
         try Task.checkCancellation()
-        let streams: [YouTubeKit.Stream]
-        do {
-            streams = try await YouTube(videoID: track.id, methods: [.local]).streams
-        } catch let error as YouTubeKitError {
-            try Task.checkCancellation()
-            throw NSError(domain: "Mellya.YouTube", code: 2, userInfo: [
-                NSLocalizedDescriptionKey: error.errorDescription ?? "Could not load audio for “\(track.title)” from YouTube Music. Try again or choose another track."
-            ])
-        }
-        guard let stream = streams
-            .filter({ $0.includesAudioTrack && !$0.includesVideoTrack && $0.fileExtension == .m4a && $0.isNativelyPlayable })
-            .max(by: { ($0.bitrate ?? 0) < ($1.bitrate ?? 0) }),
-              stream.url.scheme == "https" else {
-            throw NSError(domain: "Mellya.YouTube", code: 2, userInfo: [
-                NSLocalizedDescriptionKey: "YouTube did not return a playable AAC audio stream."
-            ])
-        }
-        // Requesting the URL before its preroll deadline can permanently invalidate it.
-        try await stream.waitUntilAvailable()
-        try Task.checkCancellation()
-        return AVURLAsset(url: stream.url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+        return AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
     }
 
     private func setRemoteQueue(_ tracks: [PlaybackTrack], startIndex: Int, source: String, gain: Double, userAgent: String) {

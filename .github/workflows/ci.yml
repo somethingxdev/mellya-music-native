@@ -42,15 +42,12 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_MELLYA_CATALOG_URL: ${{ vars.VITE_MELLYA_CATALOG_URL }}
         run: |
           xcodebuild -version
           export PLAYER_SCENES="$RUNNER_TEMP/player-scenes"
           node tests/snapshots/render.mjs "$PLAYER_SCENES"
           swift test --package-path tests/snapshots
           swift tests/EqualizerCheck.swift ios/MellyaMusic/Media/demo-first.m4a
-          swiftc ios/MellyaMusic/YouTubeAudio.swift tests/YouTubeAudioCheck.swift -o "$RUNNER_TEMP/check-audio"
-          "$RUNNER_TEMP/check-audio"
           xcodebuild build \
             -project ios/MellyaMusic.xcodeproj \
             -scheme MellyaMusic \
@@ -64,6 +61,8 @@ jobs:
           app="$RUNNER_TEMP/mellya-derived/Build/Products/Release-iphoneos/MellyaMusic.app"
           test -x "$app/MellyaMusic"
           test -s "$app/JavaScript/app.js"
+          test -s "$app/SwiftyTube-LICENSE.txt"
+          test -n "$(find "$app" -name player_configs.json -size +0c -print -quit)"
           test -s "$app/Media/demo-first.m4a"
           test -s "$app/Media/demo-second.m4a"
           xcrun lipo -verify_arch arm64 "$app/MellyaMusic"

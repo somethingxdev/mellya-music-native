@@ -13,7 +13,8 @@ test("playing a catalog selection replaces the queue even when its first track i
   await build({
     configFile: false, envFile: false, logLevel: "silent", plugins: [svelte()],
     define: { "import.meta.env.VITE_MELLYA_CATALOG_URL": "undefined", "import.meta.env.VITE_SUPABASE_URL": '"https://test.supabase.co"', "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": '"sb_publishable_test"' },
-    resolve: { conditions: ["svelte-custom-renderer", "browser"] },
+    resolve: { conditions: ["svelte-custom-renderer", "browser"],
+      alias: [{ find: /^\.\/youtube-transport\.ts$/, replacement: path.resolve("src/lib/swiftytube-transport.ts") }] },
     build: { outDir: dir, minify: false, lib: { entry: "tests/app-screen.mjs", formats: ["es"], fileName: () => "app.mjs" } },
   });
   const track = { id: "dQw4w9WgXcQ", title: "First song", artist: "Test artist", duration: 200 };
@@ -27,6 +28,7 @@ test("playing a catalog selection replaces the queue even when its first track i
     const [key, value] = JSON.parse(json);
     if (module === "secureStorage" && method === "set") storage.set(key, value);
     const result = module === "secureStorage" && method === "get" ? storage.get(key) ?? null
+      : module === "music" && method === "catalog" ? JSON.stringify(catalogPage)
       : method === "snapshot" ? { tracks: [track], index: 0, playing: true, duration: 200, position: 10 }
       : method === "lookup" ? { lines: [{time: 0, text: "Opening"}, {time: 8, text: "Second line"}, {time: 15, text: "Next line"}], instrumental: false } : null;
     queueMicrotask(() => globalThis.__svelteNativeReply(id, null, JSON.stringify(result), []));
@@ -45,7 +47,9 @@ test("playing a catalog selection replaces the queue even when its first track i
       return Response.json(account);
     }
     if (String(url).includes("/rest/v1/")) return Response.json([]);
-    return Response.json({
+    throw new Error(`Unexpected network request: ${url}`);
+  });
+  const catalogPage = {
     contents: { singleColumnBrowseResultsRenderer: { tabs: [{ tabRenderer: { content: {
        sectionListRenderer: { contents: [
          { musicShelfRenderer: { title: { runs: [{ text: "Top songs" }] }, contents: entries } },
@@ -57,7 +61,7 @@ test("playing a catalog selection replaces the queue even when its first track i
          })) } },
        ] },
     } } }] } },
-  }); });
+  };
   const { App, render, queryClient, similar, seeds } = await import(pathToFileURL(path.join(dir, "app.mjs")));
   const sza = seeds.find(a => a.title === "SZA"), kendrick = seeds.find(a => a.title === "Kendrick Lamar");
   assert.deepEqual(similar(sza, [], [sza]), [kendrick]);
@@ -89,6 +93,7 @@ test("playing a catalog selection replaces the queue even when its first track i
   const albumPlay = () => screen.getAllByName("btn").find(n => n.attributes.get("a11ylabel") === "Play Jack Harlow");
   await t.waitFor(() => assert.ok(albumPlay())).catch(() => assert.fail(screen.serialize()));
   const tree = screen.serialize();
+  assert.ok(calls.some(([method, args]) => method === "catalog" && args[0] === "browse" && args[1] === seeds[0].id));
   assert.ok(tree.indexOf("Latest release") >= 0 && tree.indexOf("Latest release") < tree.indexOf("Top songs"));
   assert.ok(tree.slice(tree.indexOf("Latest release"), tree.indexOf("Top songs")).includes("Release 2026"));
   await screen.tap(albumPlay());
@@ -98,7 +103,7 @@ test("playing a catalog selection replaces the queue even when its first track i
   await t.waitFor(() => screen.getByTestId("expanded-player"));
   assert.ok(screen.getAllByName("airplaypicker").some(n => n.attributes.get("a11ylabel") === "Choose audio output"));
   assert.ok(!calls.some(([name]) => name === "lookup"));
-  await screen.tap(screen.getByText("Show lyrics"));
+  await screen.tap(screen.getAllByName("btn").find(n => n.attributes.get("a11ylabel") === "Lyrics"));
   await t.waitFor(() => screen.getByText("Second line"));
   assert.ok(screen.getByText("Next line"));
   assert.ok(screen.getByText("Opening"));

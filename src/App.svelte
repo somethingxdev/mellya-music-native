@@ -8,6 +8,7 @@
   import Explore from "./Explore.svelte";
   import Settings from "./Settings.svelte";
   import ArtistWelcome from "./ArtistWelcome.svelte";
+  import ScreenSpinner from "./ScreenSpinner.svelte";
   import { artists, minArtists } from "./lib/taste";
   import SignIn from "./SignIn.svelte";
   import Collection from "./Collection.svelte";
@@ -114,7 +115,7 @@
 <QueryClientProvider client={queryClient}>
 <vstack namespace spacing={0} maxwidth="infinity" maxheight="infinity">
 {#if !ready}
-  <progressview>Restoring session</progressview>
+  <ScreenSpinner />
 {:else if !api}
   <txt padding={24}>{connectionError || "Mellya accounts are not configured in this build."}</txt>
 {:else if !user}

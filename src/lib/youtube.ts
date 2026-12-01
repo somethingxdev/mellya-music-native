@@ -1,19 +1,6 @@
 import type { CatalogItem, CatalogPage, ExplorePage, FeedPage, Shelf, Track } from "./catalog";
 
-const INNERTUBE_BASE = "https://music.youtube.com/youtubei/v1";
-const WEB_REMIX_CLIENT = {
-  clientName: "WEB_REMIX",
-  clientVersion: "1.20260401.01.00",
-  hl: "en",
-  gl: "US",
-};
-const WEB_HEADERS = {
-  "Content-Type": "application/json",
-  "Origin": "https://music.youtube.com",
-  "Referer": "https://music.youtube.com/",
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
-};
+import { ytPost } from "./youtube-transport.ts";
 
 const SONGS_SEARCH_PARAMS = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D";
 
@@ -21,8 +8,7 @@ type JsonObject = Record<string, unknown>;
 type TextRun = { text?: string; navigationEndpoint?: JsonObject };
 type Thumbnail = { url?: string; width?: number; height?: number };
 
-let cachedVisitorData: string | undefined;
-const feedContinuations = new Map<number, { token: string; visitorData?: string }>();
+const feedContinuations = new Map<number, string>();
 
 function asRecord(value: unknown): JsonObject | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -388,45 +374,6 @@ function continuationFrom(sectionList: JsonObject | undefined): string | undefin
   return typeof next?.continuation === "string" ? next.continuation : undefined;
 }
 
-async function ytPost(
-  endpoint: string,
-  body: JsonObject,
-  signal: AbortSignal,
-  query?: Record<string, string>,
-): Promise<JsonObject> {
-  const url = new URL(`${INNERTUBE_BASE}/${endpoint}`);
-  url.searchParams.set("prettyPrint", "false");
-  if (query) {
-    for (const [key, value] of Object.entries(query)) {
-      url.searchParams.set(key, value);
-    }
-  }
-
-  const response = await fetch(url.href, {
-    method: "POST",
-    headers: WEB_HEADERS,
-    body: JSON.stringify({
-      context: {
-        client: {
-          ...WEB_REMIX_CLIENT,
-          ...(cachedVisitorData ? { visitorData: cachedVisitorData } : {}),
-        },
-      },
-      ...body,
-    }),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
-  });
-  const json = (await response.json().catch(() => null)) as JsonObject | null;
-  if (!response.ok || !json) {
-    throw new Error(`YouTube Music returned HTTP ${response.status}.`);
-  }
-  const visitorData = asRecord(json.responseContext)?.visitorData;
-  if (typeof visitorData === "string" && visitorData) {
-    cachedVisitorData = visitorData;
-  }
-  return json;
-}
-
 function searchShelves(data: JsonObject) {
   const tabbed = asRecord(asRecord(data.contents)?.tabbedSearchResultsRenderer);
   const tab = asRecord(asRecord(asArray(tabbed?.tabs)[0])?.tabRenderer);
@@ -488,38 +435,16 @@ export async function ytGetExplore(signal: AbortSignal): Promise<ExplorePage> {
 
 export async function ytGetFeedPage(page: number, signal: AbortSignal): Promise<FeedPage> {
   let data: JsonObject;
-  let visitorData: string | undefined;
 
   if (page <= 1) {
     feedContinuations.clear();
     data = await ytPost("browse", { browseId: "FEmusic_home" }, signal);
-    const vd = asRecord(data.responseContext)?.visitorData;
-    visitorData = typeof vd === "string" ? vd : cachedVisitorData;
   } else {
     const saved = feedContinuations.get(page);
     if (!saved) {
       return { page, sections: [], nextPage: null };
     }
-    visitorData = saved.visitorData ?? cachedVisitorData;
-    data = await ytPost(
-      "browse",
-      visitorData
-        ? {
-            context: {
-              client: {
-                ...WEB_REMIX_CLIENT,
-                visitorData,
-              },
-            },
-          }
-        : {},
-      signal,
-      {
-        ctoken: saved.token,
-        continuation: saved.token,
-        type: "next",
-      },
-    );
+    data = await ytPost("browse", { continuation: saved }, signal);
   }
 
   const sectionList = sectionListFrom(data);
@@ -529,7 +454,7 @@ export async function ytGetFeedPage(page: number, signal: AbortSignal): Promise<
   const nextToken = continuationFrom(sectionList);
   const nextPage = nextToken && page < 10 ? page + 1 : null;
   if (nextPage && nextToken) {
-    feedContinuations.set(nextPage, { token: nextToken, visitorData });
+    feedContinuations.set(nextPage, nextToken);
   }
 
   return { page, sections, nextPage };

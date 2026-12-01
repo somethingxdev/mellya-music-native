@@ -3,6 +3,7 @@
   import { createQuery } from "@tanstack/svelte-query";
   import { untrack } from "svelte";
   import { player } from "./lib/player.svelte";
+  import ScreenSpinner from "./ScreenSpinner.svelte";
   let { onclose }: { onclose: () => void } = $props();
   const lyrics = nativeModule("lyrics");
   // The parent keys this panel by recording. Sample the duration once: progress
@@ -31,11 +32,11 @@
       <sfsymbol name="xmark" size={18} color="white" a11yhidden />
     </btn>
   </hstack>
+  {#if result.isLoading}<ScreenSpinner label="Loading lyrics" />{:else}
   <scrollview maxheight="infinity" maxwidth="infinity" scrollid={index >= 0 ? index : null}>
   <lazyvstack alignment="leading" spacing={16} padding={{ horizontal: 20, vertical: 16 }}
     maxwidth="infinity" framealignment="leading">
   {#if result.isPaused}<txt color="white">Reconnect to load lyrics.</txt>
-  {:else if result.isPending}<progressview a11ylabel="Loading lyrics" />
   {:else if result.isError}
     <txt color="white">Couldn’t load the lyrics.</txt>
     <btn onclick={() => result.refetch()}>Try again</btn>
@@ -49,4 +50,5 @@
     <txt font="caption" color="#bab9b7">Lyrics · LRCLIB</txt>
   </lazyvstack>
   </scrollview>
+  {/if}
 </vstack>

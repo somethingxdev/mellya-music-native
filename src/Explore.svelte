@@ -7,9 +7,7 @@
   import Detail from "./catalog/Detail.svelte";
   import Cover from "./catalog/Cover.svelte";
   import SimilarTracks from "./catalog/SimilarTracks.svelte";
-  import { catalogPageQuery } from "./lib/queries";
-  import { canPlayTrack } from "./lib/catalog";
-  import picks from "./catalog/artist-picks.json";
+  import { artistTracks } from "./lib/queries";
   import { onDestroy } from "svelte";
   import HomeDiscovery from "./catalog/HomeDiscovery.svelte";
   import BrowseCatalog from "./catalog/BrowseCatalog.svelte";
@@ -31,9 +29,8 @@
     if (mixing) return;
     mixing = true; mixError = "";
     try {
-      const groups = await Promise.allSettled(favorites.map(async a => picks.find(p => p.artist.id === a.id)?.tracks ??
-        (await client.fetchQuery(catalogPageQuery(api, a))).sections.flatMap(s => s.tracks)));
-      const tracks = groups.flatMap(r => r.status === "fulfilled" ? [r.value.filter(canPlayTrack).slice(0, 5)] : []);
+      const groups = await Promise.allSettled(favorites.map(a => artistTracks(client, api, a)));
+      const tracks = groups.flatMap(r => r.status === "fulfilled" ? [r.value.slice(0, 5)] : []);
       const queue = [...new Map(Array.from({length: 5}, (_, i) => tracks.flatMap(t => t[i] ?? [])).flat().map(t => [t.id, t])).values()];
       if (!active) return;
       if (queue.length) onplay(queue[0], queue);
@@ -50,13 +47,13 @@
 <navstack onpop={(depth) => (path = path.slice(0, depth))}>
   <screen title={catalog ? "Explore" : "Home"} navbarvisibility={catalog ? "visible" : "hidden"}>
     <vstack spacing={0} background={colors.page} maxheight="infinity">
+      {#if catalog}
+        <BrowseCatalog {api} {activeTab} onopen={open} {onplay} />
+      {:else}
       <scrollview maxheight="infinity" indicators={false}
         {...(!catalog && userId ? { onrefresh: () => client.invalidateQueries({ queryKey: ["history", userId] }) } : {})}>
         <lazyvstack alignment="leading" spacing={28} padding={{ horizontal: gutter, top: 12, bottom: 40 }}
           maxwidth="infinity" framealignment="leading">
-          {#if catalog}
-            <BrowseCatalog {api} {activeTab} onopen={open} {onplay} />
-          {:else}
           <hstack spacing={10} maxwidth="infinity">
            <imageview matchedid="brand" name="MellyaLogo" fit="fit" renderingmode="template" color={colors.foreground} width={96} height={32} label="Mellya" />
            <spacer />
@@ -90,22 +87,15 @@
           {/if}
           <HomeDiscovery {api} {userId} onopen={open} {onplay} />
           {#if favorites[0]}<SimilarTracks {api} seed={favorites[0]} {onplay} />{/if}
-          {/if}
         </lazyvstack>
       </scrollview>
+      {/if}
     </vstack>
   </screen>
   {#each path as item, depth (`${depth}:${item.kind}:${item.id}`)}
     <screen title={item.title} titledisplaymode="inline" navbarbackground={colors.page}>
-      <vstack spacing={0} background={colors.page} maxheight="infinity">
-        <scrollview maxheight="infinity" indicators={false}>
-          <lazyvstack alignment="leading" spacing={28} padding={{ horizontal: gutter, top: 16, bottom: 40 }}
-            maxwidth="infinity" framealignment="leading">
-              <Detail {api} {item} onopen={open} {onplay} currentId={player.current?.id}
-                openingId={player.opening} playing={player.state?.playing ?? false} />
-          </lazyvstack>
-        </scrollview>
-      </vstack>
+      <Detail {api} {item} onopen={open} {onplay} currentId={player.current?.id}
+        openingId={player.opening} playing={player.state?.playing ?? false} />
     </screen>
   {/each}
 </navstack>

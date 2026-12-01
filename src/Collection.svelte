@@ -6,6 +6,7 @@
   import { libraryPageOptions } from "./lib/queries";
   import { player } from "./lib/player.svelte";
   import Cover from "./catalog/Cover.svelte";
+  import ScreenSpinner from "./ScreenSpinner.svelte";
   import QueueMenu from "./catalog/QueueMenu.svelte";
   import { catalogColors, displayFont } from "./catalog/style";
   import picks from "./catalog/artist-picks.json";
@@ -74,19 +75,17 @@
           <btn variant="prominent" tint={catalogColors().accent} maxwidth="infinity" minheight={48} disabled={busy || !email.trim() || !password} onclick={account}>{busy ? "Signing in…" : "Sign in"}</btn>
         </vstack>
       </scrollview>
+    {:else if !ready || (api && user && pages.isLoading && !entries.length && !historyError && !player.error && !problem)}
+      <ScreenSpinner />
     {:else}
     <list onrefresh={user ? async () => { await pages.refetch(); } : undefined}>
-      {#if !ready}
-        <progressview>Restoring session</progressview>
-      {:else if !api}
+      {#if !api}
         <txt color="secondary">{connectionError || "Mellya accounts are not configured in this build."}</txt>
       {:else if user}
         {#if historyError}<txt color="red">{historyError}</txt>{/if}
         {#if player.error}<txt color="red">{player.error}</txt>{/if}
         {#if pages.isPaused && !entries.length}
           <txt color="secondary">Reconnect to load your tracks.</txt>
-        {:else if pages.isPending}
-          <progressview>Loading {title.toLowerCase()}…</progressview>
         {/if}
         {#each entries as entry (entry.key)}
           <hstack spacing={0}>

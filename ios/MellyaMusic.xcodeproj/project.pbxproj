@@ -11,9 +11,9 @@
 		B10000000000000000000002 /* NukeUI */ = {isa = PBXBuildFile; productRef = B20000000000000000000002; };
 		B10000000000000000000003 /* LRCLib */ = {isa = PBXBuildFile; productRef = B20000000000000000000003; };
 		10997582A7EBF61FE57AAE23 /* SystemPlaybackControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE24 /* SystemPlaybackControls.swift */; };
-		10997582A7EBF61FE57AAE21 /* YouTubeAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE22 /* YouTubeAudio.swift */; };
-		10997582A7EBF61FE57AAE1F /* YouTubeKit-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE20 /* YouTubeKit-LICENSE.txt */; };
-		10997582A7EBF61FE57AAE1C /* YouTubeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 10997582A7EBF61FE57AAE1D /* YouTubeKit */; };
+		10997582A7EBF61FE57AAE21 /* MusicService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE22 /* MusicService.swift */; };
+		10997582A7EBF61FE57AAE1F /* SwiftyTube-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE20 /* SwiftyTube-LICENSE.txt */; };
+		10997582A7EBF61FE57AAE1C /* SwiftyTube in Frameworks */ = {isa = PBXBuildFile; productRef = 10997582A7EBF61FE57AAE1D /* SwiftyTube */; };
 		10997582A7EBF61FE57AAE11 /* Playback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE12 /* Playback.swift */; };
 		10997582A7EBF61FE57AAE13 /* Media in Resources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE14 /* Media */; };
 		10997582A7EBF61FE57AAE15 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = 10997582A7EBF61FE57AAE16 /* Fonts */; };
@@ -25,8 +25,8 @@
 
 /* Begin PBXFileReference section */
 		10997582A7EBF61FE57AAE24 /* SystemPlaybackControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemPlaybackControls.swift; sourceTree = "<group>"; };
-		10997582A7EBF61FE57AAE22 /* YouTubeAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeAudio.swift; sourceTree = "<group>"; };
-		10997582A7EBF61FE57AAE20 /* YouTubeKit-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "YouTubeKit-LICENSE.txt"; sourceTree = "<group>"; };
+		10997582A7EBF61FE57AAE22 /* MusicService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicService.swift; sourceTree = "<group>"; };
+		10997582A7EBF61FE57AAE20 /* SwiftyTube-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SwiftyTube-LICENSE.txt"; sourceTree = "<group>"; };
 		10997582A7EBF61FE57AAE12 /* Playback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playback.swift; sourceTree = "<group>"; };
 		10997582A7EBF61FE57AAE14 /* Media */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Media; sourceTree = "<group>"; };
 		10997582A7EBF61FE57AAE16 /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fonts; sourceTree = "<group>"; };
@@ -43,7 +43,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F9E0F98C76319981173D89FF /* SvelteNative in Frameworks */,
-				10997582A7EBF61FE57AAE1C /* YouTubeKit in Frameworks */,
+				10997582A7EBF61FE57AAE1C /* SwiftyTube in Frameworks */,
 				B10000000000000000000001, B10000000000000000000002, B10000000000000000000003,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -76,8 +76,8 @@
 				2E4E947EB15E09F57E5B2366 /* MainApp.swift */,
 				10997582A7EBF61FE57AAE12 /* Playback.swift */,
 				10997582A7EBF61FE57AAE24 /* SystemPlaybackControls.swift */,
-				10997582A7EBF61FE57AAE22 /* YouTubeAudio.swift */,
-				10997582A7EBF61FE57AAE20 /* YouTubeKit-LICENSE.txt */,
+				10997582A7EBF61FE57AAE22 /* MusicService.swift */,
+				10997582A7EBF61FE57AAE20 /* SwiftyTube-LICENSE.txt */,
 				10997582A7EBF61FE57AAE14 /* Media */,
 				10997582A7EBF61FE57AAE16 /* Fonts */,
 			);
@@ -105,7 +105,7 @@
 			packageProductDependencies = (
 				B20000000000000000000001, B20000000000000000000002, B20000000000000000000003,
 				EE0AEECB051DE5D104591CAE /* SvelteNative */,
-				10997582A7EBF61FE57AAE1D /* YouTubeKit */,
+				10997582A7EBF61FE57AAE1D /* SwiftyTube */,
 			);
 			productName = MellyaMusic;
 			productReference = 6173395DC55F08FC76AFB18D /* MellyaMusic.app */;
@@ -137,7 +137,7 @@
 			packageReferences = (
 				B30000000000000000000001, B30000000000000000000002,
 				8AB0F5750F0B0C886D609A74 /* XCRemoteSwiftPackageReference "sveltenative" */,
-				10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "YouTubeKit" */,
+				10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "SwiftyTube" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 199CC9F88D2DA9801B007E3A /* Products */;
@@ -158,7 +158,7 @@
 				E24B322159B5B111D662B021 /* JavaScript in Resources */,
 				10997582A7EBF61FE57AAE13 /* Media in Resources */,
 				10997582A7EBF61FE57AAE15 /* Fonts in Resources */,
-				10997582A7EBF61FE57AAE1F /* YouTubeKit-LICENSE.txt in Resources */,
+				10997582A7EBF61FE57AAE1F /* SwiftyTube-LICENSE.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -213,7 +213,7 @@
 				ED558F7BA7A8D6C58F4D0CF6 /* MainApp.swift in Sources */,
 				10997582A7EBF61FE57AAE11 /* Playback.swift in Sources */,
 				10997582A7EBF61FE57AAE23 /* SystemPlaybackControls.swift in Sources */,
-				10997582A7EBF61FE57AAE21 /* YouTubeAudio.swift in Sources */,
+				10997582A7EBF61FE57AAE21 /* MusicService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -419,12 +419,12 @@
 /* Begin XCRemoteSwiftPackageReference section */
 		B30000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/kean/Nuke.git"; requirement = {kind = exactVersion; version = 14.0.0; }; };
 		B30000000000000000000002 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/arraypress/swift-lrclib.git"; requirement = {kind = revision; revision = d2983b8ec493d199281bbbe136e8e63a786fc491; }; };
-		10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "YouTubeKit" */ = {
+		10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "SwiftyTube" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/alexeichhorn/YouTubeKit";
+			repositoryURL = "https://github.com/SwiftyMedia/SwiftyTube";
 			requirement = {
 				kind = revision;
-				revision = 7e06ef7aa5bf3498491dd2318cb3b2fb829d87d8;
+				revision = ce5dabc27810703e10b591fdad2f54f83487acc8;
 			};
 		};
 		8AB0F5750F0B0C886D609A74 /* XCRemoteSwiftPackageReference "sveltenative" */ = {
@@ -441,10 +441,10 @@
 		B20000000000000000000001 = {isa = XCSwiftPackageProductDependency; package = B30000000000000000000001; productName = Nuke; };
 		B20000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = B30000000000000000000001; productName = NukeUI; };
 		B20000000000000000000003 = {isa = XCSwiftPackageProductDependency; package = B30000000000000000000002; productName = LRCLib; };
-		10997582A7EBF61FE57AAE1D /* YouTubeKit */ = {
+		10997582A7EBF61FE57AAE1D /* SwiftyTube */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "YouTubeKit" */;
-			productName = YouTubeKit;
+			package = 10997582A7EBF61FE57AAE1E /* XCRemoteSwiftPackageReference "SwiftyTube" */;
+			productName = SwiftyTube;
 		};
 		EE0AEECB051DE5D104591CAE /* SvelteNative */ = {
 			isa = XCSwiftPackageProductDependency;

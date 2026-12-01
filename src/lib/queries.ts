@@ -1,7 +1,8 @@
 import { focusManager, infiniteQueryOptions, onlineManager, QueryClient, queryOptions } from "@tanstack/svelte-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { connectQueryManagers } from "@sveltenative/swiftui/query";
-import { getCatalogPage, type CatalogItem } from "./catalog";
+import { canPlayTrack, getCatalogPage, type CatalogItem } from "./catalog";
+import picks from "../catalog/artist-picks.json";
 import { libraryPage, pageSize, type Collection } from "./library";
 
 connectQueryManagers({ focusManager, onlineManager });
@@ -22,6 +23,18 @@ export function catalogPageQuery(api: SupabaseClient | null, item: CatalogItem) 
     queryKey: ["catalogPage", item.kind, item.id],
     queryFn: ({ signal }) => getCatalogPage(api, item, signal),
   });
+}
+
+export async function artistTracks(client: QueryClient, api: SupabaseClient | null, artist: CatalogItem) {
+  const fallback = picks.find(p => p.artist.id === artist.id)?.tracks;
+  try {
+    const page = await client.fetchQuery(catalogPageQuery(api, artist));
+    const tracks = page.sections.flatMap(s => s.tracks).filter(canPlayTrack);
+    if (tracks.length) return tracks;
+  } catch (error) {
+    if (!fallback) throw error;
+  }
+  return fallback ?? [];
 }
 
 export function libraryPageOptions(api: SupabaseClient | null, id: string | undefined, table: Collection) {

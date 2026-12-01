@@ -5,6 +5,7 @@
   import type { CatalogItem, Track } from "../lib/catalog";
   import { catalogPageQuery } from "../lib/queries";
   import Cover from "./Cover.svelte";
+  import ScreenSpinner from "../ScreenSpinner.svelte";
   import MusicShelf from "./MusicShelf.svelte";
   import { catalogColors, coverRadius, displayFont } from "./style";
 
@@ -43,9 +44,11 @@
   const collection = $derived(item.kind === "album" || item.kind === "playlist");
 </script>
 
-{#if page.isPending && page.isFetching}
-  <progressview>Loading {item.title}</progressview>
-{/if}
+{#if page.isLoading}
+  <ScreenSpinner />
+{:else}
+<scrollview maxheight="infinity" indicators={false} background={colors.page}>
+<lazyvstack alignment="leading" spacing={28} padding={{ horizontal: env.viewportWidth >= 700 ? 32 : 20, top: 16, bottom: 40 }} maxwidth="infinity" framealignment="leading">
 <vstack alignment="center" spacing={12} maxwidth="infinity">
   {#if thumbnail}
     <Cover src={thumbnail} {size} radius={item.kind === "artist" ? size / 2 : coverRadius} />
@@ -101,4 +104,7 @@
   {:else}
     <txt color="secondary">No music found here.</txt>
   {/each}
+{/if}
+</lazyvstack>
+</scrollview>
 {/if}

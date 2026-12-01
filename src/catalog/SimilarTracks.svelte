@@ -1,11 +1,10 @@
 <script lang="ts">
   import type { SupabaseClient } from "@supabase/supabase-js";
   import { createQuery, useQueryClient } from "@tanstack/svelte-query";
-  import { canPlayTrack, type CatalogItem, type Track } from "../lib/catalog";
-  import { catalogPageQuery } from "../lib/queries";
+  import type { CatalogItem, Track } from "../lib/catalog";
+  import { artistTracks, catalogPageQuery } from "../lib/queries";
   import { similar } from "../lib/taste";
   import { player } from "../lib/player.svelte";
-  import picks from "./artist-picks.json";
   import MusicShelf from "./MusicShelf.svelte";
 
   let { api, seed, onplay }: { api: SupabaseClient | null; seed: CatalogItem; onplay: (track: Track, queue: Track[]) => void } = $props();
@@ -21,9 +20,8 @@
           return undefined;
         });
         const neighbors = similar(artist, source?.sections.flatMap(s => s.items) ?? [], []).slice(0, 3);
-        const results = await Promise.allSettled(neighbors.map(async a => picks.find(p => p.artist.id === a.id)?.tracks ??
-          (await page(a)).sections.flatMap(s => s.tracks)));
-        const rows = results.flatMap(r => r.status === "fulfilled" ? r.value.filter(canPlayTrack).slice(0, 3) : []);
+        const results = await Promise.allSettled(neighbors.map(a => artistTracks(client, api, a)));
+        const rows = results.flatMap(r => r.status === "fulfilled" ? r.value.slice(0, 3) : []);
         if (!rows.length && results.some(r => r.status === "rejected")) throw new Error("Could not load suggestions.");
         return [...new Map(rows.map(t => [t.id, t])).values()];
       },

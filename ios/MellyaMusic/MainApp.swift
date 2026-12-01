@@ -44,9 +44,14 @@ struct MainApp: App {
                 } ?? [], instrumental: song?.isInstrumental ?? false)
             }
         }
+        let music = NativeModule("music") {
+            Function("catalog") { (endpoint: String, value: String, params: String, continuation: String) async throws -> String in
+                try await MusicService.catalog(endpoint, value, params, continuation)
+            }
+        }
         let playback = Playback()
         let runtime = SvelteRuntime(
-            source: Self.source, reloadsOnChange: Self.reloadsOnChange, modules: [playback.module, lyrics],
+            source: Self.source, reloadsOnChange: Self.reloadsOnChange, modules: [playback.module, lyrics, music],
             components: [
                 NativeComponent("airplaypicker", of: RoutePickerAttributes.self) { _, _ in RoutePicker() },
                 NativeComponent("cachedcover", of: CoverAttributes.self) { _, attributes in

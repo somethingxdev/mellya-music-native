@@ -31,7 +31,8 @@
   const duration = $derived(queue?.duration ?? 0);
   const position = $derived(scrubValue ?? Math.min(duration, queue?.position ?? 0));
   const width = $derived(Math.min(460, Math.max(0, env.viewportWidth - 40)));
-  const artwork = $derived(Math.min(width, env.viewportWidth * 0.81, Math.max(140, env.viewportHeight * 0.40)));
+  const usableHeight = $derived(Math.max(0, env.viewportHeight - env.safeAreaInsets.top - env.safeAreaInsets.bottom - 88));
+  const artwork = $derived(Math.min(width, Math.max(140, usableHeight * 0.51)));
   function time(seconds: number) {
     const whole = Math.max(0, Math.floor(seconds));
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
@@ -91,9 +92,10 @@
       <btn onclick={() => player.command(() => playback.reset())}>Load demo tones</btn>
     </lazyvstack>
   {:else}
-    <vstack spacing={0} maxwidth="infinity" padding={{ top: 10, bottom: 16 }}>
+    <vstack spacing={0} maxwidth="infinity" padding={{ top: 10, bottom: 12 }}>
+      <spacer minheight={Math.max(0, (usableHeight - artwork - 270) * 0.35)} />
       <Cover src={cover} size={artwork} radius={16} bordered={false} dark symbol="opticaldisc" />
-      <vstack spacing={0} {width} padding={{ top: 28 }}>
+      <vstack spacing={0} {width} padding={{ top: Math.max(18, (usableHeight - artwork - 270) * 0.65) }}>
         <hstack spacing={8} maxwidth="infinity" padding={{ bottom: 14 }}>
           <vstack alignment="leading" spacing={7} maxwidth="infinity" framealignment="leading">
             <txt font="title2" fontname={displayFont} color="white" lines={2} a11ytraits="header">
@@ -141,12 +143,12 @@
         </hstack>
         <hstack spacing={0} maxwidth="infinity" padding={{ top: 8 }}>
           <txt font="caption" design="monospaced" color="#bab9b7" maxwidth="infinity" framealignment="leading">{time(position)}</txt>
+          {#if current?.artist && !current.id.startsWith("demo-")}
+            {@render control("Lyrics", "text.quote", 19, () => { showLyrics = true; })}
+          {/if}
           <airplaypicker width={44} height={44} a11ylabel="Choose audio output" />
           <txt font="caption" design="monospaced" color="#bab9b7" maxwidth="infinity" framealignment="trailing">−{time(duration - position)}</txt>
         </hstack>
-        {#if current?.artist && !current.id.startsWith("demo-")}
-          <btn variant="plain" minheight={44} onclick={() => showLyrics = true}>Show lyrics</btn>
-        {/if}
       </vstack>
     </vstack>
   {/if}

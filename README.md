@@ -1,14 +1,16 @@
 # Mellya Music Native
 
 A separate iOS client for Mellya. Svelte drives native SwiftUI views through
-[Svelte Native](https://github.com/sveltenative/sveltenative); there is no WebView.
+[Svelte Native](https://github.com/sveltenative/sveltenative).
 
 Sign in with a Mellya account, then choose 5–12 favorite artists to unlock Home.
 Returning listeners with at least five saved artists go straight to Home.
 Home opens with curated mixes, artists and recently played tracks. Open the **Explore**
 tab to load live moods, genres, charts and YouTube Music shelves. Search
-songs or artists directly in the Search tab. Results appear as you type. By default the device connects
-directly via InnerTube (`src/lib/youtube.ts`), with no backend server required.
+songs or artists directly in the Search tab. Results appear as you type. On iPhone,
+[SwiftyTube v0.1.0](https://github.com/SwiftyMedia/SwiftyTube/tree/v0.1.0)
+sends search and browse requests on device. `src/lib/youtube.ts` maps the returned
+JSON to app models; the browser preview uses a separate HTTP transport.
 On iOS 26 and later the mini-player stays above the tabs while scrolling.
 It appears once a track is selected, with play/pause, next and like controls.
 Tap the mini-player to open Now Playing in a native sheet. Tap the down chevron
@@ -38,11 +40,10 @@ node tests/snapshots/render.mjs "$PLAYER_SCENES"
 swift test --package-path tests/snapshots
 ```
 
-The native queue opens a YouTube Music visitor session on the device, requests
-the selected video ID, and plays its audio-only AAC URL with the same user agent.
-When the player response needs signature extraction or a preroll wait, Swift
-falls back to local [YouTubeKit](https://github.com/alexeichhorn/YouTubeKit)
-extraction. Upcoming tracks use the same path. Browser preview supports the bundled tones.
+The native queue and catalog share one SwiftyTube guest music client. For YouTube
+tracks, including upcoming tracks, `MusicService.swift` resolves a playback URL
+with SwiftyTube, preferring AAC, and hands it to AVFoundation. Browser preview
+supports the bundled tones. The app bundles the dependency's GPL-3.0 license.
 
 ## Development
 
@@ -81,9 +82,8 @@ and select the file. AltStore signs it with your Apple account during installati
 
 To enable the required sign-in against an existing Mellya Supabase project in the artifact,
 set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` under
-**Settings → Secrets and variables → Actions → Variables**. Optionally set
-`VITE_MELLYA_CATALOG_URL` only if you want to route catalog traffic through
-`server/catalog.mjs` instead of connecting directly from the app.
+**Settings → Secrets and variables → Actions → Variables**. The iPhone build
+always uses SwiftyTube directly, independently of `VITE_MELLYA_CATALOG_URL`.
 
 ## Framework version
 
@@ -94,6 +94,9 @@ renamed `@sveltenative/*` packages have not been published to npm yet.
 When updating the renderer, update both dependencies together.
 
 ## Playback smoke check on iPhone
+
+Search for Jack Harlow, open **Monica** (2026) on his artist page and verify
+its nine tracks. Play **Trade Places** and check the queue advances to **Lonesome**.
 
 For YouTube Music, search for a song and play it through to the end, seek near the
 end, then check Next/Previous and automatic queue advance while locked. Quickly
@@ -139,7 +142,7 @@ Run `npm run catalog` from this repository. The server reads the Supabase
 configuration from `.env.local` (or the runtime environment) and listens on
 port `3001` by default (`PORT` overrides it). `/health` is available without
 sign-in; the catalog checks the app's Supabase access token. Serve it at an
-HTTPS origin, set `VITE_MELLYA_CATALOG_URL` to that origin, and rebuild the app.
+HTTPS origin and set `VITE_MELLYA_CATALOG_URL` for the browser preview.
 Keep `/catalog/*` and `/audio/*` on the same server instance: playback links
 expire and are kept in that process's memory.
 The genre mascots are served from the Pocketmusic checkout under `/art/genres/*`.

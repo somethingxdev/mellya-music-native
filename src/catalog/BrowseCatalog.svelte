@@ -5,6 +5,8 @@
   import { player } from "../lib/player.svelte";
   import GenreShelf from "./GenreShelf.svelte";
   import MusicShelf from "./MusicShelf.svelte";
+  import ScreenSpinner from "../ScreenSpinner.svelte";
+  import { env } from "@sveltenative/swiftui/env";
 
   let { api, activeTab, onopen, onplay }: {
     activeTab: boolean;
@@ -20,8 +22,12 @@
   }));
 </script>
 
+{#if explore.isLoading && feed.isLoading}
+<ScreenSpinner />
+{:else}
+<scrollview maxheight="infinity" indicators={false}>
+<lazyvstack alignment="leading" spacing={28} padding={{ horizontal: env.viewportWidth >= 700 ? 32 : 20, top: 12, bottom: 40 }} maxwidth="infinity" framealignment="leading">
 {#if explore.isPaused || feed.isPaused}<txt color="secondary">Reconnect to load the catalog.</txt>{/if}
-{#if explore.isLoading || feed.isLoading}<progressview>Loading catalog…</progressview>{/if}
 {#each explore.data?.genres ?? [] as shelf (shelf.id)}
   <GenreShelf {shelf} {onopen} />
 {/each}
@@ -41,4 +47,7 @@
   <btn disabled={feed.isFetching} onclick={() => feed.isFetchNextPageError ? feed.fetchNextPage() : feed.refetch()}>Retry feed</btn>
 {:else if feed.hasNextPage}
   <btn disabled={feed.isFetching} onclick={() => feed.fetchNextPage()}>Show more</btn>
+{/if}
+</lazyvstack>
+</scrollview>
 {/if}

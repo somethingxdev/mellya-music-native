@@ -4,6 +4,7 @@
   import { env } from "@sveltenative/swiftui/env";
   import { getExplore, searchArtist, searchTracks, type CatalogItem, type Track } from "./lib/catalog";
   import Detail from "./catalog/Detail.svelte";
+  import ScreenSpinner from "./ScreenSpinner.svelte";
   import GenreShelf from "./catalog/GenreShelf.svelte";
   import { player } from "./lib/player.svelte";
   import Cover from "./catalog/Cover.svelte";
@@ -37,6 +38,9 @@
   <screen title="Search" titledisplaymode="large" navbarbackground={colors.page}>
     <searchable bind:value={input} bind:presented={searching} debounce={250} prompt="Songs and artists" placement="navigationBarDrawer" drawer="always" />
     <vstack spacing={0} background={colors.page} maxheight="infinity">
+      {#if query && tracks.isLoading && !artist.data && !artist.isError}
+        <ScreenSpinner />
+      {:else}
       <scrollview maxheight="infinity" indicators={false}>
         <lazyvstack alignment="leading" spacing={16}
           padding={{ horizontal: env.viewportWidth >= 700 ? 32 : 20, top: 16, bottom: 32 }}
@@ -68,7 +72,7 @@
             {#if tracks.isPaused}
               <txt color="secondary">Reconnect to search.</txt>
             {:else if tracks.isPending}
-              <progressview>Searching for {query}…</progressview>
+              <ScreenSpinner />
             {:else if tracks.isError}
               <txt color="red">{tracks.error.message}</txt>
               <btn onclick={() => tracks.refetch()}>Retry track search</btn>
@@ -82,15 +86,12 @@
           {/if}
         </lazyvstack>
       </scrollview>
+      {/if}
     </vstack>
   </screen>
   {#each path as item, depth (`${depth}:${item.kind}:${item.id}`)}
     <screen title={item.title} titledisplaymode="inline" navbarbackground={colors.page}>
-      <scrollview maxheight="infinity" background={colors.page}>
-        <lazyvstack alignment="leading" spacing={28} padding={{ horizontal: env.viewportWidth >= 700 ? 32 : 20, top: 16, bottom: 40 }}>
-          <Detail {api} {item} {onopen} {onplay} currentId={player.current?.id} openingId={player.opening} playing={player.state?.playing ?? false} />
-        </lazyvstack>
-      </scrollview>
+      <Detail {api} {item} {onopen} {onplay} currentId={player.current?.id} openingId={player.opening} playing={player.state?.playing ?? false} />
     </screen>
   {/each}
 </navstack>

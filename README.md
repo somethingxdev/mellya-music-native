@@ -88,7 +88,7 @@ always uses SwiftyTube directly, independently of `VITE_MELLYA_CATALOG_URL`.
 ## Framework version
 
 Both the JS package and the Xcode Swift package use upstream revision
-[`36bed45`](https://github.com/sveltenative/sveltenative/tree/36bed4526bb5095bbd85d1d24b0d45d6320c8237).
+[`e0cf154`](https://github.com/sveltenative/sveltenative/tree/e0cf1547e6e2bf74ef8724f9ed219b810753a5fc).
 The JS package and CLI are bundled as local npm archives in `vendor/` because the
 renamed `@sveltenative/*` packages have not been published to npm yet.
 When updating the renderer, update both dependencies together.

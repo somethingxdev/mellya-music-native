@@ -6,13 +6,14 @@
           <rectangle fill={"end":"bottomTrailing","linear":["#34464b","#302d42","#191919"],"start":"topLeading"}>
           <cachedcover blur=48 maxheight="infinity" maxwidth="infinity" opacity=0.42 src="https://example.invalid/art.jpg">
         <rectangle fill={"end":"bottom","linear":["#00000022","#000000aa"],"start":"top"}>
-    <vstack maxwidth="infinity" padding={"bottom":12,"top":10} spacing=0>
-      <spacer minheight=4.798499999999993>
-      <zstack a11yhidden="" clipped="" height=295.29 radius=16 width=295.29>
-        <zstack background="#282827" height=295.29 width=295.29>
+    <vstack maxwidth="infinity" minheight=623 padding={"bottom":12,"top":8} spacing=0>
+      <spacer minheight=8>
+      <zstack a11yhidden="" clipped="" height=299.04 radius=16 width=299.04>
+        <zstack background="#282827" height=299.04 width=299.04>
           <sfsymbol color="#a4a39f" name="opticaldisc" size=50>
-        <cachedcover clipped="" height=295.29 src="https://example.invalid/art.jpg" width=295.29>
-      <vstack padding={"top":18} spacing=0 width=335>
+        <cachedcover clipped="" height=299.04 src="https://example.invalid/art.jpg" width=299.04>
+      <spacer minheight=16>
+      <vstack spacing=0 width=335>
         <hstack maxwidth="infinity" padding={"bottom":14} spacing=8>
           <vstack alignment="leading" framealignment="leading" maxwidth="infinity" spacing=7>
             <txt a11ytraits="header" color="white" font="title2" fontname="MedeoSansDisplay-SemiBold" lines=2>
@@ -24,6 +25,12 @@
             <rectangle fill="white" height=3 radius=1.5 width=167.5>
           <rectangle a11yhidden="" fill="white" height=10 offset={"x":162.5,"y":0} radius=5 width=10>
           <slider a11ylabel="Playback position" a11yvalue="1:40 / 3:20" height=44 max=200 maxwidth="infinity" min=0 opacity=0.02 value=100>
+        <hstack maxwidth="infinity" padding={"bottom":10} spacing=0>
+          <txt color="#bab9b7" design="monospaced" font="caption">
+            #text "1:40"
+          <spacer>
+          <txt color="#bab9b7" design="monospaced" font="caption">
+            #text "−1:40"
         <hstack maxwidth="infinity" padding={"vertical":8} spacing=0>
           <btn a11ylabel="Show queue" disabled=false height=44 pressed={"opacity":0.65} variant="plain" width=44>
             <sfsymbol a11yhidden="" color="white" name="list.bullet" size=18>
@@ -39,11 +46,9 @@
           <spacer>
           <btn a11ylabel="Repeat queue" height=44 variant="plain" width=44>
             <sfsymbol a11yhidden="" color="white" name="repeat" size=20>
-        <hstack maxwidth="infinity" padding={"top":8} spacing=0>
-          <txt color="#bab9b7" design="monospaced" font="caption" framealignment="leading" maxwidth="infinity">
-            #text "1:40"
+        <hstack maxwidth="infinity" padding={"top":10} spacing=24>
+          <spacer>
           <btn a11ylabel="Lyrics" disabled=false height=44 pressed={"opacity":0.65} variant="plain" width=44>
             <sfsymbol a11yhidden="" color="white" name="text.quote" size=19>
           <airplaypicker a11ylabel="Choose audio output" height=44 width=44>
-          <txt color="#bab9b7" design="monospaced" font="caption" framealignment="trailing" maxwidth="infinity">
-            #text "−1:40"
+          <spacer>

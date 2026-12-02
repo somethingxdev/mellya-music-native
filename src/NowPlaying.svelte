@@ -31,8 +31,8 @@
   const duration = $derived(queue?.duration ?? 0);
   const position = $derived(scrubValue ?? Math.min(duration, queue?.position ?? 0));
   const width = $derived(Math.min(460, Math.max(0, env.viewportWidth - 40)));
-  const usableHeight = $derived(Math.max(0, env.viewportHeight - env.safeAreaInsets.top - env.safeAreaInsets.bottom - 88));
-  const artwork = $derived(Math.min(width, Math.max(140, usableHeight * 0.51)));
+  const usableHeight = $derived(Math.max(0, env.viewportHeight - env.safeAreaInsets.top - env.safeAreaInsets.bottom - 44));
+  const artwork = $derived(Math.min(width, Math.max(160, usableHeight * 0.48)));
   function time(seconds: number) {
     const whole = Math.max(0, Math.floor(seconds));
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
@@ -92,10 +92,11 @@
       <btn onclick={() => player.command(() => playback.reset())}>Load demo tones</btn>
     </lazyvstack>
   {:else}
-    <vstack spacing={0} maxwidth="infinity" padding={{ top: 10, bottom: 12 }}>
-      <spacer minheight={Math.max(0, (usableHeight - artwork - 270) * 0.35)} />
+    <vstack spacing={0} maxwidth="infinity" minheight={usableHeight} padding={{ top: 8, bottom: 12 }}>
+      <spacer minheight={8} />
       <Cover src={cover} size={artwork} radius={16} bordered={false} dark symbol="opticaldisc" />
-      <vstack spacing={0} {width} padding={{ top: Math.max(18, (usableHeight - artwork - 270) * 0.65) }}>
+      <spacer minheight={16} />
+      <vstack spacing={0} {width}>
         <hstack spacing={8} maxwidth="infinity" padding={{ bottom: 14 }}>
           <vstack alignment="leading" spacing={7} maxwidth="infinity" framealignment="leading">
             <txt font="title2" fontname={displayFont} color="white" lines={2} a11ytraits="header">
@@ -120,12 +121,25 @@
               onchange={(value) => { scrubValue = undefined; void player.command(() => playback.seek(value)); }} />
           </zstack>
         {:else if current}
-          <progressview />
+          <zstack alignment="leading" height={44} {width} a11ylabel="Loading track">
+            <zstack alignment="leading" {width} height={3} radius={1.5} background="#ffffff33" clipped a11yhidden>
+              <rectangle fill="#ffffffcc" width={Math.round(width * 0.32)} height={3} radius={1.5}
+                phases={!env.reduceMotion ? [
+                  { x: 0, animation: { type: "easeInOut", duration: 900 } },
+                  { x: Math.round(width * 0.68), animation: { type: "easeInOut", duration: 900 } },
+                ] : undefined} />
+            </zstack>
+          </zstack>
         {:else}
-          <vstack maxwidth="infinity" padding={{ vertical: 16 }} a11yhidden>
-            <rectangle fill="#444443" height={2} maxwidth="infinity" />
-          </vstack>
+          <zstack alignment="leading" height={44} {width} a11yhidden>
+            <rectangle fill="#444443" {width} height={3} radius={1.5} />
+          </zstack>
         {/if}
+        <hstack spacing={0} maxwidth="infinity" padding={{ bottom: 10 }}>
+          <txt font="caption" design="monospaced" color="#bab9b7">{time(position)}</txt>
+          <spacer />
+          <txt font="caption" design="monospaced" color="#bab9b7">{duration > 0 ? `−${time(duration - position)}` : "−−:−−"}</txt>
+        </hstack>
         <hstack spacing={0} maxwidth="infinity" padding={{ vertical: 8 }}>
           {@render control("Show queue", "list.bullet", 18, () => { showQueue = true; })}
           <spacer />
@@ -141,13 +155,13 @@
             <sfsymbol name={queue?.repeatQueue ? "repeat.circle.fill" : "repeat"} size={20} color="white" a11yhidden />
           </btn>
         </hstack>
-        <hstack spacing={0} maxwidth="infinity" padding={{ top: 8 }}>
-          <txt font="caption" design="monospaced" color="#bab9b7" maxwidth="infinity" framealignment="leading">{time(position)}</txt>
+        <hstack spacing={24} maxwidth="infinity" padding={{ top: 10 }}>
+          <spacer />
           {#if current?.artist && !current.id.startsWith("demo-")}
             {@render control("Lyrics", "text.quote", 19, () => { showLyrics = true; })}
           {/if}
           <airplaypicker width={44} height={44} a11ylabel="Choose audio output" />
-          <txt font="caption" design="monospaced" color="#bab9b7" maxwidth="infinity" framealignment="trailing">−{time(duration - position)}</txt>
+          <spacer />
         </hstack>
       </vstack>
     </vstack>

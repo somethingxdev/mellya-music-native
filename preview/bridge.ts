@@ -384,7 +384,7 @@ export function installPreviewBridge(initialEnv: PreviewEnvConfig): BridgeHost {
   Object.assign(globalThis, {
     __nativeEnvironment: () => JSON.stringify(envPayload(currentEnv)),
     __nativeNow: () => performance.now(),
-    __nativeProtocols: [PROTOCOL_VERSION],
+    __nativeProtocol: PROTOCOL_VERSION,
     __nativeCommit: (json: string, animation?: string) => {
       if (animation) animationDuration = JSON.parse(animation)?.duration;
       parseAndApplyCommit(json);

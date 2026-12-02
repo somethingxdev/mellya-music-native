@@ -129,7 +129,7 @@
     }} />{/key}
 {:else}
 <vstack spacing={0} background={!env.liquidGlass ? playerSurface : catalogColors().page} maxwidth="infinity" maxheight="infinity">
-<tabview bind:selection minimize={player.current ? "never" : "onScrollDown"} tint={catalogColors().foreground} background={catalogColors().page}>
+<tabview bind:selection minimize={player.current ? "onScrollDown" : "never"} tint={catalogColors().foreground} background={catalogColors().page}>
   <tab title="Home" symbol="house" value="explore">
       {#key userId}
         <Explore {api} {userId} {avatar} {favorites} onplay={play} />
@@ -165,8 +165,7 @@
 {/if}
 </vstack>
 {#if expanded}
-  <sheet detents={["large"]} dragindicator="visible" contentinteraction="scrolls"
-    presentationbackground={playerSurface} colorscheme="dark" tint="white" onpresentedchange={(open) => expanded = open}>
+  <fullscreencover presentationbackground={playerSurface} colorscheme="dark" tint="white" onpresentedchange={(open) => expanded = open}>
     <vstack spacing={0} maxwidth="infinity" maxheight="infinity">
       <hstack maxwidth="infinity" padding={{ horizontal: 12 }}>
         <btn variant="plain" width={44} height={44} a11ylabel="Close player" onclick={() => expanded = false}>
@@ -176,7 +175,7 @@
       </hstack>
       <NowPlaying {api} {userId} />
     </vstack>
-  </sheet>
+  </fullscreencover>
 {/if}
 {/if}
 {#if settings}

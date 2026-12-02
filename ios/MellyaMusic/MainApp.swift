@@ -51,7 +51,7 @@ struct MainApp: App {
         }
         let playback = Playback()
         let runtime = SvelteRuntime(
-            source: Self.source, reloadsOnChange: Self.reloadsOnChange, modules: [playback.module, lyrics, music],
+            source: Self.source, modules: [playback.module, lyrics, music],
             components: [
                 NativeComponent("airplaypicker", of: RoutePickerAttributes.self) { _, _ in RoutePicker() },
                 NativeComponent("cachedcover", of: CoverAttributes.self) { _, attributes in
@@ -77,30 +77,25 @@ struct MainApp: App {
         runtime.start()
     }
 
-    private static var source: URL {
+    private static var source: SvelteSource {
         #if DEBUG
             if let address = ProcessInfo.processInfo.environment["SVELTE_SOURCE"], let url = URL(string: address) {
-                return url
+                return .devServer(url)
             }
-        #endif
-        #if DEBUG && targetEnvironment(simulator)
-            return URL(filePath: #filePath).deletingLastPathComponent().appending(path: "JavaScript/app.js")
+            #if targetEnvironment(simulator)
+                return .devServer(URL(filePath: #filePath).deletingLastPathComponent().appending(path: "JavaScript/app.js"))
+            #else
+                return .devServer(Bundle.main.bundleURL.appending(path: "JavaScript/app.js"))
+            #endif
         #else
-            return Bundle.main.bundleURL.appending(path: "JavaScript/app.js")
-        #endif
-    }
-
-    private static var reloadsOnChange: Bool {
-        #if DEBUG
-            true
-        #else
-            false
+            return .bundle(Bundle.main.bundleURL.appending(path: "JavaScript/app.js"))
         #endif
     }
 
     var body: some Scene {
         WindowGroup {
             SvelteView(runtime: runtime)
+                .colorSchemeScope(.window)
                 .font(.custom("MedeoSans-Regular", size: 17, relativeTo: .body))
                 .background {
                     VStack(spacing: 0) {

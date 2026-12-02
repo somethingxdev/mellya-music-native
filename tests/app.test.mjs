@@ -119,7 +119,7 @@ test("playing a catalog selection replaces the queue even when its first track i
   const mini = screen.getAllByName("btn").find(n => n.attributes.get("a11ylabel") === "Open player, First song, Test artist");
   await screen.tap(mini);
   assert.ok(screen.getByTestId("expanded-player"));
-  await screen.dispatch(screen.getAllByName("sheet")[0], "presentedchange", false);
+  await screen.dispatch(screen.getAllByName("fullscreencover")[0], "presentedchange", false);
   assert.ok(!screen.queryByTestId("expanded-player"));
   assert.equal(screen.getAllByName("tabview")[0].id, tabs.id);
   assert.equal(tabs.attributes.get("selection"), "search");

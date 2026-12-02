@@ -111,7 +111,7 @@ test("playing a catalog selection replaces the queue even when its first track i
   assert.deepEqual(calls.find(([name]) => name === "lookup")[1], ["Test artist", "First song", 200]);
 
   await screen.tap(screen.getAllByName("btn").find(n => n.attributes.get("a11ylabel") === "Back to player"));
-  assert.equal(screen.getAllByName("fullscreencover").length, 0);
+  assert.ok(!screen.queryByText("Second line"));
   assert.ok(screen.getByTestId("expanded-player"));
   await screen.tap(screen.getAllByName("btn").find(n => n.attributes.get("a11ylabel") === "Close player"));
   await screen.dispatch(screen.getAllByName("tabview")[0], "selectionchange", "search");

@@ -32,7 +32,7 @@
   const position = $derived(scrubValue ?? Math.min(duration, queue?.position ?? 0));
   const width = $derived(Math.min(460, Math.max(0, env.viewportWidth - 40)));
   const usableHeight = $derived(Math.max(0, env.viewportHeight - env.safeAreaInsets.top - env.safeAreaInsets.bottom - 44));
-  const artwork = $derived(Math.min(width, Math.max(160, usableHeight * 0.48)));
+  const artwork = $derived(Math.min(width, Math.max(160, usableHeight * 48 / 100)));
   function time(seconds: number) {
     const whole = Math.max(0, Math.floor(seconds));
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
